@@ -1,0 +1,5 @@
+final_4/         - aplicația FreeRTOS, împărțită în module (versiunea descrisă în raport).
+                   Toate fișierele se pun într-un folder numit final_4 și se deschide final_4.ino
+                   în Arduino IDE (placa Arduino Nano ESP32). Se încarcă și separat, cum cere template-ul.
+Pendulum_PID.m   - scriptul MATLAB cu parametrii modelului și ai regulatoarelor.
+Test_AS5600.ino  - programul de test pentru senzor.

@@ -1,0 +1,188 @@
+% INTRO_____________________________________________________________________
+\chapter{Introducere. Definire problemă}\label{chap:intro}\markright{\thechapter~Introducere}
+
+\section{Motivație}
+
+Am ales ca temă controlul unui pendul invers pentru că este o aplicație clasică și ușor de urmărit vizual din zona de automatică și sisteme încorporate~\cite{boubaker2013}. Același principiu de echilibrare se folosește în practică la vehiculele pe două roți de tip Segway, la roboți sau la stabilizarea rachetelor~\cite{astrom2000}.
+
+Avem nevoie de un sistem de operare în timp real pentru a citi senzorii și a comanda motorul la intervale fixe de timp~\cite{liu2000}. Într-un program cu o singură buclă, afișarea datelor pe serială, citirea comenzilor de la utilizator sau așteptarea răspunsului de la driverul motorului ar întârzia bucla de reglare, iar pendulul ar cădea. Împărțind aplicația în task-uri cu priorități diferite, reglarea și oprirea au întotdeauna prioritate.
+
+\section{Descrierea problemei}\label{sec:problema}
+
+Sistemul este format dintr-o șină liniară de 750~mm, pe care se deplasează un cărucior. Căruciorul este tras de o curea GT2, acționată de un motor pas cu pas NEMA~17. Motorul este comandat de un driver MKS SERVO42C, care lucrează în buclă închisă cu un encoder magnetic propriu și primește comenzi pe o linie serială (UART)~\cite{mks42c}. Pe cărucior este prins un pendul: o bară de aluminiu de 300~mm, care se rotește liber pe un ax cu rulment. Unghiul pendulului este măsurat de un senzor magnetic AS5600, pe magistrala I2C~\cite{as5600}. Aplicația rulează pe o placă Arduino Nano ESP32, cu FreeRTOS~\cite{nanoesp32,espidf}. Modelul CAD al platformei este prezentat în figura~\ref{fig:cad}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{figuri/fusion.png}
+\caption{Modelul CAD al platformei (previzualizare din Fusion 360).}
+\label{fig:cad}
+\end{figure}
+
+Aplicația trebuie:
+\begin{lista}
+    \item să mențină pendulul în poziția verticală superioară, mișcând căruciorul;
+    \item să țină căruciorul în jurul mijlocului șinei;
+    \item să oprească motorul înainte ca, din cauza unei erori sau a unei situații nerecuperabile, căruciorul să lovească un capăt al șinei;
+    \item să afișeze datele de funcționare pe calculator și să primească de acolo comenzile utilizatorului.
+\end{lista}
+
+Utilizatorul comunică cu aplicația prin Serial Monitor (USB). Comenzile sunt litere: \texttt{a} -- armare (pornirea reglării), \texttt{s} -- oprire, \texttt{h} -- revenirea căruciorului la mijloc, \texttt{z} -- stabilirea mijlocului șinei în poziția curentă, \texttt{c} -- calibrarea senzorului de unghi cu pendulul ținut vertical (valoarea se păstrează și după reset), \texttt{r} -- ștergerea calibrării salvate. Pendulul se ridică manual aproape de verticală înainte de armare; aplicația nu îl ridică singură din poziția de jos. Montajul nu are opritoare sau senzori de capăt de cursă. Alimentarea motorului poate fi întreruptă cu un întrerupător manual.
+
+În versiunea descrisă (\texttt{final\_4}), viteza căruciorului este limitată la 0,20~m/s. Limita a fost crescută în etape, pe montaj: 25~mm/s pentru testarea logicii și a protecțiilor, apoi 50, 100 și 200~mm/s. Viteza maximă de proiect, 0,40~m/s, este ultima etapă (secțiunea~\ref{sec:model}).
+
+\section{Condiții de bună funcționare}\label{sec:conditii}
+
+Condițiile C1--C5 provin din raportul inițial (anexa~\ref{app:initial}), în forma rezultată din implementare. Secțiunea~\ref{sec:modificari} explică fiecare modificare. Condițiile C6--C8 au fost adăugate în timpul implementării.
+
+\begin{description}\setlength{\itemsep}{3pt}
+    \item[C1 -- Periodicitatea buclelor de reglare.] Unghiul pendulului se citește, iar regulatorul de unghi se calculează, la fiecare 5~ms. Poziția căruciorului se citește, iar comanda de viteză se transmite driverului, la fiecare 20~ms. Perioadele nu au voie să se decaleze în timp.
+    \item[C2 -- Limitarea cursei căruciorului.] Căruciorul trebuie să se oprească înainte de capătul cursei utile, $|x| < x_{lim} = 0{,}24$~m. Sistemul se blochează din momentul în care, la viteza curentă, căruciorul nu s-ar mai putea opri înainte de limită.
+    \item[C3 -- Unghiul maxim de control.] Reglarea funcționează numai cât timp $|\theta| \le \theta_{max} \approx 29{,}4^\circ$ față de verticală. Armarea este permisă numai pentru $|\theta| \le 10^\circ$. La depășirea limitei, motorul se oprește.
+    \item[C4 -- Protecția datelor comune.] Datele scrise de un task și citite de altul nu pot fi citite parțial actualizate. Task-ul de control nu se blochează niciodată în așteptarea altui task.
+    \item[C5 -- Afișarea datelor.] Datele de diagnostic se trimit către calculator la fiecare 100~ms, cu prioritatea cea mai mică, fără să întârzie reglarea.
+    \item[C6 -- Pornirea și oprirea controlate.] Reglarea pornește numai la comanda explicită a utilizatorului și numai dacă toate condițiile de siguranță sunt îndeplinite. Orice oprire, provocată de o eroare sau de o comandă, este memorată: motorul nu repornește singur.
+    \item[C7 -- Comunicația cu driverul.] Pe linia serială cu driverul are loc o singură tranzacție la un moment dat. Fiecare răspuns al driverului este verificat. O comandă de viteză mai veche de 20~ms sau o poziție mai veche de 40~ms nu se folosește.
+    \item[C8 -- Reacția la comanda de oprire.] Comanda de oprire dată de utilizator ajunge la driver în cel mult 50~ms.
+\end{description}
+
+\section{Modificări față de raportul inițial}\label{sec:modificari}
+
+Raportul inițial (Deadline~1) a fost scris înainte de alegerea driverului și de montaj. Conform indicațiilor, el nu a fost șters: este reprodus nemodificat în anexa~\ref{app:initial}. Această secțiune arată ce s-a schimbat și de ce.
+
+Două constatări din implementare au determinat cele mai multe modificări:
+\begin{pasi}
+    \item \textbf{Driverul ales comunică printr-o singură linie serială (UART, 38400 baud).} Pe aceeași linie se trimit comenzile de viteză și se citește poziția motorului. O tranzacție durează câteva milisecunde, iar linia nu poate fi folosită simultan de două task-uri.
+    \item \textbf{Microcontrolerul nu generează pașii motorului.} El trimite driverului o viteză, iar driverul generează singur pașii. În program nu există pași care să poată fi numărați.
+\end{pasi}
+
+Tabelul~\ref{tab:rezumat-modificari} rezumă modificările. Subsecțiunile următoare le explică pe cele care privesc condițiile C1--C5. Modificările task-urilor sunt explicate în secțiunea~\ref{sec:comparatie-taskuri}.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.3}
+\begin{longtable}{|L{0.25\textwidth}|L{0.33\textwidth}|L{0.33\textwidth}|}
+\caption{Rezumatul modificărilor față de raportul inițial.}\label{tab:rezumat-modificari}\\
+\hline
+\textbf{Raportul inițial} & \textbf{Implementarea finală} & \textbf{Motivul} \\ \hline
+\endfirsthead
+\hline
+\textbf{Raportul inițial} & \textbf{Implementarea finală} & \textbf{Motivul} \\ \hline
+\endhead
+Poziția căruciorului din numărarea pașilor motorului & Poziția citită din encoderul magnetic al motorului, prin driver, la fiecare 20~ms & Pașii sunt generați de driver, nu de program; encoderul dă poziția reală, chiar dacă motorul pierde pași. \\ \hline
+C1: senzor de unghi, pași și calculul vitezei la 5~ms & Unghiul și regulatorul de unghi la 5~ms; poziția, regulatorul de poziție și comanda motorului la 20~ms & Citirea poziției și o comandă ocupă linia serială cel puțin 4,7~ms, aproape toată perioada de 5~ms. \\ \hline
+C2: oprire în cel mult 1~ms la limita de pași & Blocare înainte de capăt, folosind distanța de oprire calculată din viteza curentă & Numai transmiterea comenzii de oprire durează 1,6~ms, iar căruciorul nu se oprește instantaneu; nu există senzori de capăt. \\ \hline
+C3: control numai în $\pm15^\circ$ & Control în $\pm29{,}4^\circ$, calculat din accelerația maximă; armare numai sub $10^\circ$ & Limita rezultă din ce poate recupera fizic căruciorul, nu dintr-o valoare aleasă dinainte. \\ \hline
+C4: un mutex pentru unghi, pași și starea aplicației & Mutex numai pentru datele motorului; starea în variabile atomice; comanda motorului și telemetria prin cozi & Unghiul este folosit de un singur task; task-ul de control nu trebuie să aștepte niciodată după alt task. \\ \hline
+C5: afișare la 100~ms, prioritate minimă & Păstrată; datele ajung la afișare printr-o coadă cu un singur element & Copia prin coadă separă complet afișarea lentă de control. \\ \hline
+-- & C6, C7, C8 adăugate & Înlocuiesc task-ul de siguranță (C6), rezultă din alegerea driverului (C7) și preiau termenul de 50~ms al task-ului de comenzi (C8). \\ \hline
+\texttt{Task\_Safety}, sporadic, prioritate maximă, deblocat cu semafor & Eliminat ca task separat; verificările sunt făcute în task-ul de control și în task-ul motorului, iar oprirea este memorată de o mașină de stări & Nu există un eveniment hardware care să-l deblocheze; oprirea se trimite pe linia serială, folosită deja de task-ul motorului. \\ \hline
+\texttt{Task\_Control}, 5~ms, prioritatea 3 & Împărțit în \texttt{ControlTask} (5~ms, prioritatea 4, nucleul 1) și \texttt{MotorTask} (20~ms, prioritatea 3, nucleul 0) & Așteptarea răspunsurilor seriale ar fi întârziat bucla de 5~ms. \\ \hline
+\texttt{Task\_Comenzi}, prioritatea 2, coadă și mutex & \texttt{CommandTask}, prioritatea 2, nucleul 0, deblocat de evenimentul de recepție USB; comenzile \texttt{a}, \texttt{s}, \texttt{h}, \texttt{z}, plus \texttt{c} și \texttt{r} pentru calibrarea unghiului & Comenzile sunt schimbări de stare, făcute atomic, fără blocare; task-ul așteaptă blocat, fără interogare. \\ \hline
+\texttt{Task\_Afisare}, 100~ms, prioritatea 1 & \texttt{TelemetryTask}, prioritatea 1, nucleul 0 & Neschimbat ca rol; vezi C5. \\ \hline
+Nu era precizată distribuția pe nuclee & Nucleul 1 rulează numai controlul; nucleul 0 rulează toate comunicațiile & Bucla critică este izolată de așteptările pe linia serială și pe USB. \\ \hline
+Semafor binar pentru \texttt{Task\_Safety} & Semafor binar pentru sincronizarea pornirii și semafor binar pentru comenzi & Rolul inițial a dispărut odată cu \texttt{Task\_Safety}. \\ \hline
+\end{longtable}
+}
+
+\subsection{Poziția căruciorului}\label{sec:mod-pozitie}
+
+\textbf{Raportul inițial:} poziția căruciorului pe șină se află \enquote{numărând pașii făcuți de motor față de mijlocul șinei}.
+
+\textbf{Implementarea finală:} driverul MKS SERVO42C are un encoder magnetic pe axul motorului. La fiecare 20~ms, task-ul motorului îi cere poziția. Răspunsul conține numărul de rotații complete și poziția în rotația curentă. O rotație corespunde la 40~mm de deplasare a căruciorului. Originea este poziția căruciorului la prima citire validă, cu căruciorul adus manual la mijlocul șinei, sau poziția în care utilizatorul dă comanda \texttt{z}.
+
+\textbf{De ce:}
+\begin{lista}
+    \item Viteza se comandă prin linia serială, iar pașii sunt generați în interiorul driverului. Programul nu are acces la ei.
+    \item Chiar dacă pașii ar fi fost generați din program, numărarea lor ar fi dat poziția \emph{comandată}, nu poziția \emph{reală}. La accelerații mari, un motor pas cu pas poate pierde pași, iar contorul nu ar observa. Encoderul măsoară poziția efectivă a axului.
+    \item Costul este o întârziere: poziția este cunoscută numai la 20~ms, cu o vechime de câteva milisecunde. Acest lucru a schimbat condițiile C1 și C2.
+\end{lista}
+
+\subsection{Condiția C1 -- perioada buclei de control}\label{sec:mod-c1}
+
+\textbf{Raportul inițial:} citirea senzorului de unghi, actualizarea numărului de pași și calculul vitezei motorului se fac la fiecare 5~ms.
+
+\textbf{Implementarea finală:} citirea unghiului și regulatorul de unghi rulează la 5~ms (200~Hz). Citirea poziției, regulatorul de poziție și transmiterea comenzii către motor rulează la 20~ms (50~Hz).
+
+\textbf{De ce:} la 38400 baud, cu 10 biți pe octet (start, 8 biți de date, stop), un octet ocupă linia $10/38400 \approx 0{,}26$~ms. Tabelul~\ref{tab:timp-uart} arată durata minimă a tranzacțiilor folosite, fără timpul de răspuns al driverului.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\caption{Durata minimă a tranzacțiilor seriale cu driverul, la 38400 baud.}
+\label{tab:timp-uart}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Tranzacție} & \textbf{Octeți trimiși} & \textbf{Octeți primiți} & \textbf{Durată minimă} \\ \hline
+Citirea poziției (encoder) & 3 & 8 & 2,86~ms \\ \hline
+Comandă de viteză & 4 & 3 & 1,82~ms \\ \hline
+Comandă de oprire & 3 & 3 & 1,56~ms \\ \hline
+\end{tabular}
+\end{table}
+
+O citire de poziție urmată de o comandă de viteză ocupă cel puțin 4,7~ms, adică aproape toată perioada de 5~ms. La 20~ms, aceleași tranzacții ocupă circa un sfert din perioadă. Citirea unghiului de la senzorul AS5600 pe I2C (100~kHz) durează sub 1~ms, așa că rămâne în bucla de 5~ms. Ritmul de 50~Hz este suficient pentru poziție: într-o reglare în cascadă, bucla exterioară (poziția) trebuie să fie mai lentă decât cea interioară (unghiul), iar perioada de 20~ms era deja folosită pentru bucla de poziție în modelul Simulink (secțiunea~\ref{sec:model}).
+
+\subsection{Condiția C2 -- limitarea cursei căruciorului}\label{sec:mod-c2}
+
+\textbf{Raportul inițial:} când numărul de pași atinge limita, motorul trebuie oprit în cel mult 1~ms.
+
+\textbf{De ce nu se poate respecta în această formă:}
+\begin{lista}
+    \item Căruciorul are inerție. La viteza $v$ și decelerația $a$ are nevoie de distanța $v^2/(2a)$ ca să se oprească, oricât de repede ar fi dată comanda.
+    \item Numai transmiterea comenzii de oprire durează 1,56~ms (tabelul~\ref{tab:timp-uart}).
+    \item Poziția este cunoscută o dată la 20~ms, nu continuu.
+    \item Montajul nu are senzori de capăt de cursă care să semnaleze atingerea limitei ca eveniment.
+\end{lista}
+
+\textbf{Implementarea finală:} cerința de timp a fost înlocuită cu o cerință de distanță: căruciorul trebuie să se oprească \emph{înainte} de capăt. Sistemul este blocat atunci când, la viteza curentă, căruciorul nu s-ar mai putea opri înainte de limită:
+\begin{equation}\label{eq:dstop}
+d_{stop} = \frac{v^2}{2\,a_{fr}} + |v|\,t_{lat},
+\end{equation}
+\begin{equation}\label{eq:blocare}
+\text{blocare dacă}\quad |x| \ge x_{lim}
+\quad\text{sau}\quad (v>0 \;\text{și}\; x + d_{stop} \ge x_{lim})
+\quad\text{sau}\quad (v<0 \;\text{și}\; x - d_{stop} \le -x_{lim}).
+\end{equation}
+
+Valorile folosite sunt:
+\begin{lista}
+    \item $x_{lim} = 0{,}26 - 0{,}02 = 0{,}24$~m: jumătatea cursei utile minus o margine fixă de 20~mm. Cursa a fost măsurată pe montaj, de la semnul de mijloc: 272~mm spre dreapta și 282~mm spre stânga. Am ales $x_{half} = 0{,}26$~m, sub cea mai mică dintre cele două valori.
+    \item $a_{fr} = 4$~m/s$^2$: decelerația presupusă după comanda de oprire;
+    \item $t_{lat} = 40$~ms: perioada task-ului motorului plus comunicația serială.
+\end{lista}
+
+La viteza de test de 0,025~m/s, distanța de oprire este de 1,1~mm. La limita actuală, 0,20~m/s, este de 13~mm, iar la viteza maximă de proiect, 0,4~m/s, de 36~mm. Ca protecție fizică independentă de program, alimentarea motorului poate fi întreruptă manual (secțiunea~\ref{sec:alimentare}).
+
+\subsection{Condiția C3 -- unghiul maxim de control}\label{sec:mod-c3}
+
+\textbf{Raportul inițial:} reglarea funcționează numai cât timp pendulul este în $\pm15^\circ$ față de verticală.
+
+\textbf{Implementarea finală:} limita se calculează din accelerația maximă a căruciorului, $a_{max} = 8$~m/s$^2$:
+\begin{equation}\label{eq:thetamax}
+\theta_{max} = 0{,}75\cdot\arctan\frac{a_{max}}{g} = 0{,}75\cdot 39{,}2^\circ \approx 29{,}4^\circ.
+\end{equation}
+În plus, armarea este permisă numai dacă pendulul este la cel mult $10^\circ$ de verticală.
+
+\textbf{De ce:} din ecuația pendulului (secțiunea~\ref{sec:model}), $\ddot\theta = (g\sin\theta - a\cos\theta)/L_{eq}$. Ca pendulul să revină spre verticală, căruciorul trebuie să accelereze cu cel puțin $g\tan\theta$. Dincolo de $\arctan(a_{max}/g) \approx 39{,}2^\circ$, pendulul nu mai poate fi recuperat nici teoretic. Am păstrat o marjă de 25\%. Valoarea de $15^\circ$ fusese aleasă înainte de a cunoaște accelerația disponibilă și ar fi oprit sistemul în situații din care se putea reveni. Dacă la teste motorul pierde pași și $a_{max}$ se reduce la 6~m/s$^2$, limita scade automat la $23{,}6^\circ$.
+
+\subsection{Condiția C4 -- protecția datelor comune}\label{sec:mod-c4}
+
+\textbf{Raportul inițial:} unghiul, numărul de pași și starea aplicației sunt protejate cu un mutex.
+
+\textbf{Implementarea finală} tratează fiecare dată în funcție de cine o scrie și cine o citește (detalii în secțiunea~\ref{sec:resurse}):
+\begin{lista}
+    \item \textbf{Unghiul} este calculat și folosit numai de task-ul de control. Singura valoare legată de unghi care trece la alt task este ultima citire brută a senzorului, publicată printr-o variabilă atomică pentru comanda de calibrare \texttt{c}; tot atomic se transmite offsetul nou înapoi.
+    \item \textbf{Datele motorului} sunt protejate de un mutex, pe care task-ul de control îl încearcă fără să aștepte.
+    \item \textbf{Starea aplicației} este o variabilă atomică, modificată prin comparare și înlocuire atomică.
+    \item \textbf{Comanda de viteză} și \textbf{datele de afișare} trec prin cozi cu un singur element.
+\end{lista}
+
+\textbf{De ce:} un singur mutex pentru toate datele ar fi permis unui task de prioritate mică, de exemplu afișarea, să întârzie task-ul de control. Bucla de 5~ms nu are voie să se blocheze, iar mecanismele alese nu o blochează niciodată.
+
+\subsection{Condiția C5 -- afișarea datelor}\label{sec:mod-c5}
+
+\textbf{Păstrată:} datele se trimit către calculator la fiecare 100~ms, de task-ul cu prioritatea cea mai mică.
+
+\textbf{Schimbat:} datele nu se citesc sub mutex, ci printr-o coadă cu un singur element. Task-ul de control scrie în coadă o dată la 20 de cicluri (100~ms), iar task-ul de afișare stă blocat în coadă până primește date.
+
+\textbf{De ce:} afișarea lentă prin USB nu ține ocupată nicio resursă de care are nevoie controlul.

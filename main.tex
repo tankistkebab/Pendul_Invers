@@ -1,0 +1,133 @@
+
+\input{./cls/header}%Format, ,pachete utile,tc. pentru utilizatorii experimentați
+%Template pentru tema de casă la PATR
+%Autor: Daniel IOAN, ACSE, UPB, daniel_mihail.ioan@upb.ro
+% după un template al lui Falk Wittel, ETH Zürich; fwittel@ethz.ch via overleaf.com
+%Last edit: Semestrul I 2026-2027 (anul universitar se modifică în cls/header.tex, macro-ul \anuniv)
+
+% ------------------------------------------------------------
+% Adăugiri ale echipei (antetul cls/header.tex este cel din template, nemodificat)
+% ------------------------------------------------------------
+\usepackage{graphicx}
+\usepackage{listings}
+\usetikzlibrary{calc,shapes.geometric,decorations.pathreplacing}
+
+\lstdefinestyle{cod}{
+    basicstyle=\ttfamily\scriptsize,
+    numbers=left,
+    numberstyle=\tiny\color{dg},
+    numbersep=6pt,
+    breaklines=true,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    tabsize=4,
+    frame=single,
+    rulecolor=\color{black!20},
+    backgroundcolor=\color{lg},
+    commentstyle=\color{gr},
+    keywordstyle=\color{bl}\bfseries,
+    stringstyle=\color{dg},
+    language=C++
+}
+\lstset{style=cod}
+
+% Evită depășirea marginii de către identificatorii lungi din cod.
+\emergencystretch=3em
+
+% Identificator din cod (permite caracterul _ fără escape).
+\newcommand{\cod}[1]{\texttt{\detokenize{#1}}}
+
+% Informație care trebuie completată de echipă după teste / măsurători.
+\newcommand{\decompletat}[1]{\textcolor{red}{\textbf{[De completat: #1]}}}
+
+% Liste compacte în text.
+\newenvironment{lista}{\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}}{\end{itemize}}
+\newenvironment{pasi}{\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}}{\end{enumerate}}
+
+% Stiluri TikZ comune.
+\tikzset{
+    blk/.style={draw=bl!70, rounded corners=3pt, fill=lg, align=center,
+                minimum height=8mm, text width=32mm, font=\small},
+    ipc/.style={draw=em, rounded corners=3pt, fill=em!8, align=center,
+                minimum height=9mm, text width=30mm, font=\small},
+    st/.style={draw=bl!70, rounded corners=6pt, fill=lg, align=center,
+               minimum height=10mm, minimum width=28mm, font=\small},
+    arr/.style={-{Stealth[length=2mm]}, thick, draw=dg},
+    lbl/.style={font=\footnotesize, align=center},
+    % organigrame
+    fterm/.style={draw=bl!70, rounded corners=7pt, fill=bl!10, align=center,
+                  font=\footnotesize, minimum height=6mm, text width=30mm},
+    fproc/.style={draw=bl!70, fill=lg, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fwait/.style={draw=em, very thick, fill=em!12, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fdec/.style={draw=bl!70, fill=white, diamond, aspect=3.2, align=center,
+                 font=\footnotesize, inner sep=0pt, text width=33mm},
+    farr/.style={-{Stealth[length=1.6mm]}, draw=dg},
+    % diagrama de secvență
+    life/.style={draw=bl!70, fill=lg, rounded corners=2pt, align=center,
+                 font=\scriptsize\bfseries, minimum height=7mm, text width=22mm},
+    msg/.style={-{Stealth[length=1.8mm]}, draw=dg},
+    rsp/.style={-{Stealth[length=1.8mm]}, draw=dg, dashed}
+}
+
+\begin{document}
+
+% Pagina de titlu
+\begin{titlepage}
+	\centering
+	{\scshape\Large  Sem. I \anuniv \par}
+	\vspace{6cm}
+ \flushleft
+	{\huge\bfseries Proiect PATR\par}
+	{\LARGE\bfseries Proiectarea și implementarea unei aplicații de timp real pentru controlul pendulului invers\par}
+	\vspace{2cm}
+    {\LARGE\bfseries Echipa: Number One \par}
+    {\LARGE\bfseries Data: \today \par}
+	\vspace{2.5cm}
+	{\large Componența echipei și contribuția individuală (în \% )\par}
+
+\begin{table}[h]
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{|l|c|c|c|c|c|l|}\hline
+  Membrii & A & C & D & PR & CB & e-mail \\
+\hline
+ Rareș MARINESCU & & & & & & rares.marinescu2802@stud.acs.upb.ro \\ \hline
+ Ștefan-Cristian NAE & & & & & & stefan\_cristian.nae@stud.acs.upb.ro \\ \hline
+ Ștefan-Adrian DINCĂ & & & & & & stefan.dinca1905@stud.acs.upb.ro \\ \hline
+ Tiberiu-Gabriel GEORGESCU & & & & & & tiberiu.georgescu05@stud.acs.upb.ro \\ \hline
+  \textbf{Total echipă} & 100\% & 100\% & 100\% & 100\% & & \\ \hline
+\end{tabular}
+\end{table}
+\textit{A -- analiză problemă și concepere soluție, C -- implementare cod, D -- editare documentație, PR -- \enquote{proofreading}, CB -- contribuție individuală totală ({[}\%{]}). Procentele de pe fiecare coloană A, C, D, PR se însumează la 100\% pe echipă; CB este media procentelor individuale de pe coloanele A, C, D, PR.}
+\vfill
+	{\large {\itshape Membrii echipei declară că lucrarea respectă toate regulile privind onestitatea academică. În caz de nerespectare a acestora tema va fi notată cu \textbf{0(zero) puncte} }  \par}
+\end{titlepage}
+
+\pagenumbering{Roman}
+
+% Cuprins
+ \setcounter{tocdepth}{2}
+ \tableofcontents
+ \clearpage
+
+% Capitole
+\setlength{\parskip}{0.6em}
+\pagenumbering{arabic}
+
+\input{capitole/01_introducere}
+\input{capitole/02_analiza}
+\input{capitole/03_arhitectura}
+\input{capitole/04_testare}
+
+% Bibliografie
+\printbibliography
+
+% Anexe
+\appendix
+\input{capitole/anexa_cod}
+\input{capitole/anexa_raport_initial}
+
+\end{document}
