@@ -8,9 +8,7 @@
 % ------------------------------------------------------------
 % Adăugiri ale echipei (antetul cls/header.tex este cel din template, nemodificat)
 % ------------------------------------------------------------
-\usepackage{graphicx}
 \usepackage{listings}
-\usetikzlibrary{calc,shapes.geometric,decorations.pathreplacing}
 
 \lstdefinestyle{cod}{
     basicstyle=\ttfamily\scriptsize,
@@ -123,7 +121,8 @@
 \input{capitole/04_testare}
 
 % Bibliografie
-\printbibliography
+\bibliographystyle{unsrtnat}
+\bibliography{cls/bibliography}
 
 % Anexe
 \appendix

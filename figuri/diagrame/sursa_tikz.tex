@@ -1,0 +1,252 @@
+% Sursa TikZ editabilă a diagramelor vectoriale precompilate din figuri/diagrame/*.pdf.
+% Compilare: pdflatex figuri/diagrame/sursa_tikz.tex (produce cate o pagina per diagrama).
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage[romanian]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\definecolor{lg}{gray}{0.95}
+\definecolor{dg}{gray}{0.35}
+\definecolor{gr}{HTML}{007F0E}
+\definecolor{bl}{HTML}{00137F}
+\definecolor{em}{HTML}{088A68}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,shapes.geometric,decorations.pathreplacing}
+\DeclareRobustCommand{\cod}[1]{\texttt{\detokenize{#1}}}
+\tikzset{
+    blk/.style={draw=bl!70, rounded corners=3pt, fill=lg, align=center,
+                minimum height=8mm, text width=32mm, font=\small},
+    ipc/.style={draw=em, rounded corners=3pt, fill=em!8, align=center,
+                minimum height=9mm, text width=30mm, font=\small},
+    st/.style={draw=bl!70, rounded corners=6pt, fill=lg, align=center,
+               minimum height=10mm, minimum width=28mm, font=\small},
+    arr/.style={-{Stealth[length=2mm]}, thick, draw=dg},
+    lbl/.style={font=\footnotesize, align=center},
+    fterm/.style={draw=bl!70, rounded corners=7pt, fill=bl!10, align=center,
+                  font=\footnotesize, minimum height=6mm, text width=30mm},
+    fproc/.style={draw=bl!70, fill=lg, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fwait/.style={draw=em, very thick, fill=em!12, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fdec/.style={draw=bl!70, fill=white, diamond, aspect=3.2, align=center,
+                 font=\footnotesize, inner sep=0pt, text width=33mm},
+    farr/.style={-{Stealth[length=1.6mm]}, draw=dg},
+    life/.style={draw=bl!70, fill=lg, rounded corners=2pt, align=center,
+                 font=\scriptsize\bfseries, minimum height=7mm, text width=22mm},
+    msg/.style={-{Stealth[length=1.8mm]}, draw=dg},
+    rsp/.style={-{Stealth[length=1.8mm]}, draw=dg, dashed}
+}
+\begin{document}
+
+% === cascada ===
+\begin{tikzpicture}[node distance=5mm and 6mm]
+\node[blk, text width=24mm] (p) {PID poziție\\$T_x = 20$~ms\\$\mathrm{sat}_{\pm 3^\circ}$};
+\node[blk, text width=24mm, right=of p] (a) {PD unghi\\$T_\theta = 5$~ms\\$\mathrm{sat}_{\pm a_{max}}$};
+\node[blk, text width=24mm, right=of a] (v) {Integrare $\rightarrow v_{ref}$\\ZOH 20~ms\\$\mathrm{sat}_{\pm v_{lim}}$};
+\node[blk, text width=24mm, below=of v] (m) {Driver + motor\\(UART, 50~Hz)};
+\node[blk, text width=24mm, below=of a] (s) {Cărucior +\\pendul};
+\draw[arr] (p) -- node[above, lbl]{$\theta_{ref}$} (a);
+\draw[arr] (a) -- node[above, lbl]{$a_c$} (v);
+\draw[arr] (v) -- (m);
+\draw[arr] (m) -- (s);
+\draw[arr] (s.west) -| node[below, pos=0.3, lbl]{$x,\ \hat v$ (encoder)} (p.south);
+\draw[arr] (s.north) -- node[right, lbl]{$\theta,\ \omega_f$ (AS5600)} (a.south);
+\end{tikzpicture}
+
+% === stari ===
+\begin{tikzpicture}[font=\small]
+\node[st] (w) at (0,0)    {WAIT\_ARM\\\footnotesize oprit, bobine libere};
+\node[st] (a) at (7.8,0)  {ARMED\\\footnotesize reglare activă};
+\node[st] (l) at (7.8,-3.6) {LOCKED\\\footnotesize oprit, bobine libere};
+\node[st] (h) at (0,-3.6) {HOMING\\\footnotesize revenire la $x=0$};
+\draw[arr] (-2.2,0) -- (w.west);
+\node[lbl, above] at (-1.9,0) {pornire};
+\draw[arr] (w) -- node[above, lbl]{\texttt{a}, condiții OK, $|\theta| \le 10^\circ$} (a);
+\draw[arr] (a) -- node[right, lbl]{eroare, $|\theta| > \theta_{max}$,\\limită cursă sau \texttt{s}} (l);
+\draw[arr] ($(w.south east)+(-0.25,0)$) -- node[below, sloped, lbl, pos=0.45]{\texttt{a} fără condiții sau \texttt{s}} ($(l.north west)+(-0.05,0)$);
+\draw[arr] (l.west) to[bend left=10] node[below, lbl]{\texttt{h}} (h.east);
+\draw[arr] (h.east) to[bend left=10] node[above, lbl]{eroare sau \texttt{s}} (l.west);
+\draw[arr] (h) -- node[left, lbl]{$|x| \le 1$~mm} (w);
+\draw[{Stealth[length=2mm]}-, thick, draw=dg] ($(w.south east)+(0.25,0)$) -- node[above, sloped, lbl, pos=0.55]{\texttt{z}} ($(l.north west)+(0.45,0)$);
+\end{tikzpicture}
+
+% === arhitectura ===
+\begin{tikzpicture}[font=\small]
+\node[blk, text width=31mm, minimum height=35mm] (ctl) at (2.0,-2.4)
+    {\textbf{ControlTask}\\prio 4, 5~ms\\[2pt]\footnotesize AS5600, PID/PD,\\protecții, armare};
+\node[blk, text width=31mm, fill=white, draw=dg] (loop) at (2.0,-5.7)
+    {loopTask (Arduino)\\\footnotesize prio 1, blocat};
+\node[ipc] (mq)  at (6.7,-1.1) {motorQueue\\\footnotesize comandă + \cod{armSeq}};
+\node[ipc] (mx)  at (6.7,-2.4) {positionMutex\\\footnotesize \cod{motorData}};
+\node[ipc] (sem) at (6.7,-3.7) {semafor pornire\\\footnotesize motor gata};
+\node[ipc] (tq)  at (6.7,-5.7) {telemetryQueue\\\footnotesize snapshot 10~Hz};
+\node[ipc, text width=31mm] (cs) at (6.7,-7.0) {commandSemaphore\\\footnotesize eveniment USB RX};
+\node[blk, text width=31mm, minimum height=35mm] (mot) at (11.4,-2.4)
+    {\textbf{MotorTask}\\prio 3, 20~ms\\[2pt]\footnotesize UART driver,\\homing, oprire};
+\node[blk, text width=31mm] (tel) at (11.4,-5.7) {\textbf{TelemetryTask}\\\footnotesize prio 1};
+\node[blk, text width=31mm] (cmd) at (11.4,-7.0) {\textbf{CommandTask}\\\footnotesize prio 2};
+\node[ipc, text width=124mm] (atom) at (6.7,-8.6)
+    {variabile atomice ($\le 32$~biți): \cod{testState}, confirmări, \cod{armSeq}, \cod{zeroRequest}/\cod{Result}, offset/\cod{latestRawAngle}, diagnostic};
+\coordinate (c1bot) at (2.0,-7.4);
+\node[draw=dg, dashed, rounded corners=6pt, inner sep=2.5mm, fit=(ctl)(loop)(c1bot),
+      label={[font=\small\bfseries]above:Nucleul 1 -- control}] {};
+\node[draw=dg, dashed, rounded corners=6pt, inner sep=2.5mm, fit=(mot)(tel)(cmd),
+      label={[font=\small\bfseries]above:Nucleul 0 -- comunicații}] {};
+\draw[arr] (ctl.east |- mq.west) -- (mq.west);
+\draw[arr] (mq.east) -- (mot.west |- mq.east);
+\draw[arr] (mot.west |- mx.east) -- (mx.east);
+\draw[arr] (mx.west) -- (ctl.east |- mx.west);
+\draw[arr] (mot.west |- sem.east) -- (sem.east);
+\draw[arr] (sem.west) -- (ctl.east |- sem.west);
+\draw[arr] (ctl.south) -- ++(0,-0.35) -| (tq.north);
+\draw[arr] (tq.east) -- (tel.west);
+\draw[arr] (cs.east) -- (cmd.west);
+\draw[arr] ($(cs.west)+(-0.7,0)$) -- node[above, lbl]{USB} (cs.west);
+\draw[arr, <->] (cmd.south) -- (cmd.south |- atom.north);
+\draw[arr, <->] (ctl.west) -- ++(-0.55,0) |- (atom.west);
+\draw[arr, <->] (mot.east) -- ++(0.55,0) |- (atom.east);
+\end{tikzpicture}
+
+% === secventa ===
+\begin{tikzpicture}[font=\scriptsize]
+\foreach \x/\n/\t in {0/u/Utilizator, 2.9/c/CommandTask, 5.8/k/ControlTask, 8.7/m/MotorTask, 11.6/d/Driver} {
+    \node[life] (\n) at (\x,0) {\t};
+    \draw[dg, dashed] (\n.south) -- (\x,-7.6);
+}
+\newcommand{\msgr}[4]{\draw[msg] (#1,#3) -- node[above=0.5pt, lbl, font=\scriptsize, fill=white, inner sep=1pt]{#4} (#2,#3);}
+\newcommand{\rspr}[4]{\draw[rsp] (#1,#3) -- node[above=0.5pt, lbl, font=\scriptsize, fill=white, inner sep=1pt]{#4} (#2,#3);}
+\msgr{5.8}{8.7}{-0.9}{$v_{ref}$ (coadă)}
+\msgr{8.7}{11.6}{-1.45}{cerere poziție}
+\rspr{11.6}{8.7}{-2.0}{poziție (8~B)}
+\msgr{8.7}{5.8}{-2.55}{$x, v$ (mutex)}
+\msgr{8.7}{11.6}{-3.1}{comandă viteză}
+\rspr{11.6}{8.7}{-3.65}{ACK (3~B)}
+\msgr{0}{2.9}{-4.3}{tasta \texttt{s} (sem.)}
+\msgr{2.9}{8.7}{-4.85}{\cod{testState} = \texttt{LOCKED}}
+\msgr{8.7}{11.6}{-5.6}{STOP}
+\rspr{11.6}{8.7}{-6.15}{ACK}
+\msgr{8.7}{11.6}{-6.7}{dezactivare bobine}
+\rspr{11.6}{8.7}{-7.25}{ACK}
+\draw[decorate, decoration={brace, amplitude=4pt}, thick, draw=em] (12.3,-4.3) -- node[right=4pt, lbl, text=em, align=left]{normal:\\$\le 22$~ms} (12.3,-5.7);
+\end{tikzpicture}
+
+% === timp ===
+\begin{tikzpicture}[x=0.3cm, y=0.7cm]
+\foreach \t in {0,5,...,40} {
+    \draw[black!20] (\t,-0.2) -- (\t,2.5);
+    \node[font=\scriptsize, below] at (\t,-0.2) {\t};
+}
+\foreach \t in {0,5,...,40} { \fill[bl!55] (\t,1.65) rectangle (\t+0.9,2.25); }
+\foreach \t in {0,20,40} { \fill[bl] (\t,1.65) rectangle (\t+0.9,2.25); }
+\foreach \t in {0,20} {
+    \fill[em] (\t+1,0.25) rectangle (\t+3.9,0.85);
+    \fill[em!50] (\t+3.9,0.25) rectangle (\t+5.7,0.85);
+}
+\node[left, font=\small] at (-0.6,1.95) {Nucleul 1};
+\node[left, font=\small] at (-0.6,0.55) {Nucleul 0};
+\draw[->] (-0.2,-0.2) -- (42,-0.2) node[right, font=\small] {ms};
+\end{tikzpicture}
+
+% === org_control ===
+\begin{tikzpicture}[node distance=2.8mm]
+\node[fterm] (s) {Start \texttt{ControlTask}};
+\node[fproc, below=of s] (i) {Init timp, stivă, \cod{lastWakeTime}};
+\node[fproc, below=of i] (r) {Citește AS5600 (I2C, timeout 2~ms);\\actualizează \cod{latestRawAngle}};
+\node[fdec, below=of r] (v) {Citire validă?};
+\node[fproc, right=6mm of v, text width=28mm] (inv) {Resetează $\omega_f$;\\unghi invalid};
+\node[fproc, below=of v] (t) {Calculează $\theta$ (reset la offset nou)\\și $\omega_f$};
+\node[fproc, below=of t] (m) {Try-lock \cod{positionMutex};\\invalidează dacă $>40$~ms};
+\node[fdec, below=of m] (c4) {Multiplu de 4?};
+\node[fproc, right=6mm of c4, text width=28mm] (pd) {PID poziție $\rightarrow \theta_{ref}$\\(clamping anti-windup)};
+\node[fproc, below=of c4] (sm) {Protecții și tranziții:\\\texttt{ARM\_REQUEST} $\rightarrow$ \texttt{ARMED}/\texttt{LOCKED};\\\texttt{ARMED} + eroare $\rightarrow$ \texttt{LOCKED}};
+\node[fdec, below=of sm] (ar) {\texttt{ARMED}?};
+\node[fproc, right=6mm of ar, text width=28mm] (z) {$a = 0$, $v_{ref} = 0$};
+\node[fproc, below=of ar] (pa) {PD unghi, saturare,\\integrare $\rightarrow v_{ref}$, \cod{Avg}};
+\node[fproc, below=of pa] (q) {\cod{xQueueOverwrite(motorQueue)}};
+\node[fdec, below=of q] (c20) {Multiplu de 20?};
+\node[fproc, right=6mm of c20, text width=28mm] (tq) {Snapshot $\rightarrow$\\\cod{telemetryQueue}};
+\node[fwait, below=of c20] (d) {\cod{xTaskDelayUntil}(5~ms);\\actualizează \cod{Missed}, \cod{ExecMax}};
+\draw[farr] (s) -- (i); \draw[farr] (i) -- (r); \draw[farr] (r) -- (v);
+\draw[farr] (v) -- node[right, lbl]{da} (t);
+\draw[farr] (v) -- node[above, lbl]{nu} (inv);
+\draw[farr] (inv) |- (m); \draw[farr] (t) -- (m); \draw[farr] (m) -- (c4);
+\draw[farr] (c4) -- node[above, lbl]{da} (pd);
+\draw[farr] (pd) |- (sm);
+\draw[farr] (c4) -- node[right, lbl]{nu} (sm);
+\draw[farr] (sm) -- (ar);
+\draw[farr] (ar) -- node[right, lbl]{da} (pa);
+\draw[farr] (ar) -- node[above, lbl]{nu} (z);
+\draw[farr] (z) |- (q); \draw[farr] (pa) -- (q); \draw[farr] (q) -- (c20);
+\draw[farr] (c20) -- node[above, lbl]{da} (tq);
+\draw[farr] (tq) |- (d);
+\draw[farr] (c20) -- node[right, lbl]{nu} (d);
+\draw[farr] (d.south) -- ++(0,-0.3) -- ++(-3.3,0) |- (r.west);
+\end{tikzpicture}
+
+% === org_motor ===
+\begin{tikzpicture}[node distance=2.8mm]
+\node[fterm] (s) {Start \texttt{MotorTask}};
+\node[fproc, below=of s] (i) {Trimite STOP; init \cod{driverReady}};
+\node[fdec, below=of i] (lk) {\texttt{LOCKED} fără\\STOP ACK?};
+\node[fproc, right=6mm of lk, text width=28mm] (st) {Trimite STOP\\(dacă eșuează, sare\\peste encoder)};
+\node[fproc, below=of lk] (zo) {Dacă cerere \texttt{z} și oprit:\\origine nouă $\rightarrow$ \texttt{WAIT\_ARM}};
+\node[fwait, below=of zo] (rd) {Citește encoderul UART\\(\cod{readBytes}, timeout 10~ms)};
+\node[fproc, below=of rd] (xv) {Calculează $x, v$; citește\\\cod{motorQueue} (timeout 0)};
+\node[fdec, below=of xv] (ar) {\texttt{ARMED}?};
+\node[fdec, right=6mm of ar, text width=22mm] (ok) {Comandă OK,\\poziție sigură?};
+\node[fproc, below=3.5mm of ok, text width=28mm] (run) {Activează bobine;\\trimite viteza dacă\\s-a schimbat};
+\node[fdec, below=18mm of ar] (hm) {\texttt{HOME\_REQ} /\\\texttt{HOMING}?};
+\node[fproc, right=6mm of hm, text width=28mm] (hmp) {Deplasare spre $x=0$;\\eroare $\rightarrow$ \texttt{LOCKED};\\$|x|\le 1$~mm $\rightarrow$ \texttt{WAIT\_ARM}};
+\node[fproc, below=of hm] (sp) {Altfel (sau treaptă 0): STOP\\(max. 1/ciclu); în \texttt{LOCKED}/\texttt{WAIT\_ARM}\\dezactivează bobinele};
+\node[fwait, below=of sp] (mx) {Mutex: publică \cod{motorData};\\la început dă semaforul};
+\node[fwait, below=of mx] (d) {\cod{xTaskDelayUntil}(20~ms);\\actualizează \cod{MMissed}, \cod{MExecMax}};
+\coordinate (r_in) at ($(ok.east)+(0.25,0)$);
+\coordinate (r_out) at ($(ok.east)+(0.75,0)$);
+\draw[farr] (s) -- (i); \draw[farr] (i) -- (lk);
+\draw[farr] (lk) -- node[above, lbl]{da} (st);
+\draw[farr] (st.south) |- ($(lk.south)!0.5!(zo.north)$);
+\draw[farr] (lk) -- node[right, lbl]{nu} (zo);
+\draw[farr] (zo) -- (rd); \draw[farr] (rd) -- (xv); \draw[farr] (xv) -- (ar);
+\draw[farr] (ar) -- node[above, lbl]{da} (ok);
+\draw[farr] (ok) -- node[right, lbl]{da} (run);
+\draw[farr] (ok.east) -- (ok.east -| r_out) |- node[right, pos=0.25, lbl]{nu} (sp.east);
+\draw[farr] (run.east) -- (r_in) |- (mx.east);
+\draw[farr] (ar) -- node[right, lbl]{nu} (hm);
+\draw[farr] (hm) -- node[above, lbl]{da} (hmp);
+\draw[farr] (hmp.east) -- (hmp.east -| r_in);
+\draw[farr] (hm) -- node[right, lbl]{nu} (sp);
+\draw[farr] (sp) -- (mx); \draw[farr] (mx) -- (d);
+\draw[farr] (d.south) -- ++(0,-0.3) -- ++(-3.3,0) |- (lk.west);
+\end{tikzpicture}
+
+% === org_mici ===
+\begin{tikzpicture}[node distance=2.6mm]
+\tikzset{fproc/.append style={text width=40mm}, fwait/.append style={text width=40mm}, fdec/.append style={text width=22mm}}
+% CommandTask
+\node[fterm] (cs) {Start \texttt{CommandTask}};
+\node[fwait, below=of cs] (cw) {\cod{xSemaphoreTake(}\\\cod{commandSemaphore)}};
+\node[fdec, below=of cw] (ca) {Char disp.?};
+\node[fproc, below=of ca, text width=44mm, align=left] (cm) {\texttt{a}: CAS $\rightarrow$ \texttt{ARM\_REQUEST}\\\texttt{s}: timp \texttt{s}; \texttt{LOCKED}\\\texttt{h}: CAS $\rightarrow$ \texttt{HOME\_REQUEST}\\\texttt{z}: \cod{zeroRequest = true}\\\texttt{c}/\texttt{r}: NVS (doar \texttt{WAIT\_ARM}/\texttt{LOCKED})};
+\draw[farr] (cs)--(cw)--(ca);
+\draw[farr] (ca)--node[right,lbl]{da}(cm);
+\draw[farr] (cm.south)--++(0,-0.25)--++(-2.6,0)|-(ca.west);
+\draw[farr] (ca.east)--node[above,lbl]{nu}++(0.4,0)|-(cw.east);
+% TelemetryTask + onUsbReceive
+\node[fterm, right=14mm of cs] (ts) {Start \texttt{TelemetryTask}};
+\node[fwait, below=of ts] (tw) {\cod{xQueueReceive(}\\\cod{telemetryQueue)}};
+\node[fproc, below=of tw] (tp) {Afișează mesaj \texttt{z}, linia\\de telemetrie și \cod{StackFree}};
+\draw[farr] (ts)--(tw)--(tp);
+\draw[farr] (tp.south)--++(0,-0.25)--++(-2.4,0)|-(tw.west);
+\node[fterm, below=7mm of tp] (cb) {\cod{onUsbReceive}};
+\node[fproc, below=of cb] (cg) {\cod{xSemaphoreGive(}\\\cod{commandSemaphore)}};
+\draw[farr] (cb)--(cg);
+% setup/loop
+\node[fterm, right=14mm of ts] (su) {\cod{setup()} (\texttt{loopTask})};
+\node[fproc, below=of su] (si) {USB, I2C, UART, NVS;\\verifică ambele perioade;\\creează cozi, mutex, semafoare};
+\node[fproc, below=of si] (st) {Task-uri: Motor, Control,\\Telemetry, \cod{onEvent}, Command};
+\node[fwait, below=of st] (sl) {\cod{loop()}:\\\cod{vTaskDelay(portMAX_DELAY)}};
+\draw[farr] (su)--(si)--(st)--(sl);
+\draw[farr] (sl.south)--++(0,-0.25)--++(-2.4,0)|-(sl.west);
+\end{tikzpicture}
+\end{document}

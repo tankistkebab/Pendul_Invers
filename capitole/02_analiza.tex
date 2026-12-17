@@ -29,20 +29,7 @@ Polul instabil este la $+\sqrt{g/L_{eq}} \approx 7{,}06$~s$^{-1}$ (o abatere mic
 
 \begin{figure}[H]
 \centering
-\resizebox{0.92\textwidth}{!}{%
-\begin{tikzpicture}[node distance=5mm and 6mm]
-\node[blk, text width=24mm] (p) {PID poziție\\$T_x = 20$~ms\\$\mathrm{sat}_{\pm 3^\circ}$};
-\node[blk, text width=24mm, right=of p] (a) {PD unghi\\$T_\theta = 5$~ms\\$\mathrm{sat}_{\pm a_{max}}$};
-\node[blk, text width=24mm, right=of a] (v) {Integrare $\rightarrow v_{ref}$\\ZOH 20~ms\\$\mathrm{sat}_{\pm v_{lim}}$};
-\node[blk, text width=24mm, below=of v] (m) {Driver + motor\\(UART, 50~Hz)};
-\node[blk, text width=24mm, below=of a] (s) {Cărucior +\\pendul};
-\draw[arr] (p) -- node[above, lbl]{$\theta_{ref}$} (a);
-\draw[arr] (a) -- node[above, lbl]{$a_c$} (v);
-\draw[arr] (v) -- (m);
-\draw[arr] (m) -- (s);
-\draw[arr] (s.west) -| node[below, pos=0.3, lbl]{$x,\ \hat v$ (encoder)} (p.south);
-\draw[arr] (s.north) -- node[right, lbl]{$\theta,\ \omega_f$ (AS5600)} (a.south);
-\end{tikzpicture}}
+\includegraphics[width=0.9\textwidth]{figuri/diagrame/cascada.pdf}
 \caption{Structura de reglare în cascadă.}
 \label{fig:cascada}
 \end{figure}
@@ -91,22 +78,7 @@ Comportamentul este guvernat de o mașină de stări stocată în variabila atom
 
 \begin{figure}[H]
 \centering
-\resizebox{0.85\textwidth}{!}{%
-\begin{tikzpicture}[font=\small]
-\node[st] (w) at (0,0)    {WAIT\_ARM\\\footnotesize oprit, bobine libere};
-\node[st] (a) at (7.8,0)  {ARMED\\\footnotesize reglare activă};
-\node[st] (l) at (7.8,-3.6) {LOCKED\\\footnotesize oprit, bobine libere};
-\node[st] (h) at (0,-3.6) {HOMING\\\footnotesize revenire la $x=0$};
-\draw[arr] (-2.2,0) -- (w.west);
-\node[lbl, above] at (-1.9,0) {pornire};
-\draw[arr] (w) -- node[above, lbl]{\texttt{a}, condiții OK, $|\theta| \le 10^\circ$} (a);
-\draw[arr] (a) -- node[right, lbl]{eroare, $|\theta| > \theta_{max}$,\\limită cursă sau \texttt{s}} (l);
-\draw[arr] ($(w.south east)+(-0.25,0)$) -- node[below, sloped, lbl, pos=0.45]{\texttt{a} fără condiții sau \texttt{s}} ($(l.north west)+(-0.05,0)$);
-\draw[arr] (l.west) to[bend left=10] node[below, lbl]{\texttt{h}} (h.east);
-\draw[arr] (h.east) to[bend left=10] node[above, lbl]{eroare sau \texttt{s}} (l.west);
-\draw[arr] (h) -- node[left, lbl]{$|x| \le 1$~mm} (w);
-\draw[{Stealth[length=2mm]}-, thick, draw=dg] ($(w.south east)+(0.25,0)$) -- node[above, sloped, lbl, pos=0.55]{\texttt{z}} ($(l.north west)+(0.45,0)$);
-\end{tikzpicture}}
+\includegraphics[width=0.85\textwidth]{figuri/diagrame/stari.pdf}
 \caption{Mașina de stări. Stările intermediare \texttt{ARM\_REQUEST} și \texttt{HOME\_REQUEST} durează cel mult un ciclu.}
 \label{fig:stari}
 \end{figure}

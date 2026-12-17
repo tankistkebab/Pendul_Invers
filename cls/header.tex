@@ -21,8 +21,9 @@
 \usepackage{csquotes}
 
 %pachete utile
-\usepackage{amsmath,amssymb}
-\usepackage{mathtools}
+\usepackage{amsmath}
+% \usepackage{amssymb}   % nefolosit
+% \usepackage{mathtools} % nefolosit
 % \usepackage{listings}
 % \definecolor{bgLightGray}{RGB}{235,235,235}     % background
 % \definecolor{colKeywords}{RGB}{127,0,85}		% keyword color
@@ -52,17 +53,17 @@
 % 	upquote=true,                               % straight quote character (' instead of ’)
 % }
 % \usepackage{capt-of} % deja definit de scrreprt (KOMA-Script); provoacă eroare în TeX Live 2026
-\usepackage{placeins}
-\usepackage{color,xcolor}
+% \usepackage{placeins} % nefolosit
+\usepackage{xcolor}
 \definecolor{lg}{gray}{0.95}
 \definecolor{dg}{gray}{0.35}
 \definecolor{gr}{HTML}{007F0E}
 \definecolor{bl}{HTML}{00137F}
 \definecolor{em}{HTML}{088A68}
 
-% Diagrame bloc (arhitectura sistemului, interacțiunea task-urilor)
+% Diagrame bloc (păstrat pentru schema bloc editabilă; celelalte diagrame sunt precompilate în figuri/diagrame/)
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,fit}
+\usetikzlibrary{positioning,arrows.meta}
 
 % Coloane de tabel aliniate la stânga, fără spații mari între cuvinte: L{lățime}
 \usepackage{array}
@@ -77,7 +78,7 @@
     linkcolor=blue,          % color of internal links (change box color with linkbordercolor)
     citecolor=em}        % color of links to bibliography
 
-\usepackage{multirow}
+% \usepackage{multirow} % nefolosit
 \usepackage[]{scrlayer-scrpage}
 \pagestyle{scrheadings}
 
@@ -88,11 +89,9 @@
 % \usepackage{subfigure}
 \usepackage{float}
 
-
-
-%Bibliografie
-\usepackage[sorting=none, style=numeric]{biblatex}
-\addbibresource{./cls/bibliography.bib}
+% Bibliografie prin BibTeX (mult mai rapid decât biber pe Overleaf)
+\usepackage[numbers]{natbib}
+\renewcommand{\bibsection}{\addchap{\bibname}}
 
 % aspect și stil pagini
 \parindent0em
@@ -114,9 +113,8 @@
 \renewcommand{\bottomfraction}{1.0}
 \renewcommand{\textfraction}{0.0}
 
-
-\usepackage{lastpage}
-\usepackage{tocbasic}
+% \usepackage{lastpage} % nefolosit (forța pași suplimentari)
+% tocbasic este deja încărcat de scrreprt
 %\usetocstyle{classic}depricaded
 %\settocfeature[toc][0]{entryvskip}{0.9em plus .2pt}
 
