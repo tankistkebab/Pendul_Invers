@@ -192,23 +192,27 @@ Oprire & \texttt{E0 F7 D7} & \texttt{E0 01 E1} \\ \hline
 
 \section{Conversiile implementate}
 
-\paragraph{Poziția căruciorului} (cu $N$ = rotații $\cdot\,65536$ + poziția în rotație, $N_0$ = valoarea la origine):
+\paragraph{Poziția căruciorului.}
+Cu $N$ = rotații $\cdot\,65536$ + poziția în rotație și $N_0$ = valoarea la origine:
 \begin{equation}
 x = -\,\frac{N - N_0}{65536}\cdot 0{,}04~\text{m}.
 \end{equation}
 Semnul minus aduce sensul pozitiv al lui $x$ la convenția proiectului (spre dreapta).
 
-\paragraph{Unghiul pendulului} (cu RAW = citirea AS5600, iar offsetul din NVS sau din \cod{config.h}):
+\paragraph{Unghiul pendulului.}
+Cu RAW = citirea AS5600, iar offsetul din NVS sau din \cod{config.h}:
 \begin{equation}
 \theta = \left[(\text{RAW} - \text{offset}) \text{ adus în } [-2048, 2047]\right]\cdot\frac{2\pi}{4096}.
 \end{equation}
 
-\paragraph{Viteza căruciorului}, din două citiri valide consecutive, cu timpul real dintre ele (acceptat numai dacă este de cel mult 40~ms):
+\paragraph{Viteza căruciorului.}
+Calculată din două citiri valide consecutive, cu timpul real dintre ele (acceptat numai dacă este de cel mult 40~ms):
 \begin{equation}
 \hat v = \frac{x[k] - x[k-1]}{t[k] - t[k-1]}.
 \end{equation}
 
-\paragraph{Treapta de viteză} trimisă driverului:
+\paragraph{Treapta de viteză.}
+Treapta trimisă driverului este:
 \begin{equation}
 n = \mathrm{round}\!\left(\frac{v_{ref}}{0{,}00625}\right),\qquad |n| \le 32 \text{ (limita curentă, 0,20~m/s)}.
 \end{equation}

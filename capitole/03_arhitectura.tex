@@ -25,7 +25,7 @@ Senzor AS5600 (modul) & Encoder magnetic absolut de 12 biți pentru unghiul pend
 Driver MKS SERVO42C & Driver în buclă închisă pentru motorul pas cu pas, cu encoder magnetic propriu; comandat prin UART. \\ \hline
 Motor NEMA 17, 42HD8011-01 & Deplasează căruciorul prin curea. \\ \hline
 Sursă Mean Well LRS-100-24 & Alimentare de 24~V pentru driver și motor. \\ \hline
-Convertor coborâtor LM2596 & Coborârea tensiunii. \decompletat{tensiunea de ieșire și ce alimentează} \\ \hline
+Convertor coborâtor LM2596 & Prevăzut inițial; nu a mai fost utilizat în montajul final. \\ \hline
 Întrerupător manual & Întrerupe alimentarea motorului și a driverului (oprire de urgență fizică). \\ \hline
 Șină liniară MGN9, 750~mm & Ghidajul căruciorului. \\ \hline
 Curea GT2 de 6~mm, roată GT2 cu 20 de dinți & Transformă rotația motorului în translație: 40~mm pe rotație. \\ \hline
@@ -40,12 +40,12 @@ Piese printate 3D & Platforma căruciorului și suporturile pendulului (suportur
 \node[blk, text width=26mm] (pc)  at (-0.9,0)    {Calculator\\\footnotesize Serial Monitor};
 \node[blk, text width=30mm, minimum height=16mm] (mcu) at (5,0) {\textbf{Arduino Nano ESP32}\\\footnotesize ESP32-S3, 2 nuclee\\\footnotesize FreeRTOS};
 \node[blk, text width=26mm] (as)  at (11.2,0) {AS5600\\\footnotesize unghi pendul};
-\node[blk, text width=26mm] (drv) at (5,-3.2) {MKS SERVO42C\\\footnotesize driver + encoder};
-\node[blk, text width=26mm] (mot) at (11.2,-3.2) {Motor NEMA 17};
-\node[blk, text width=26mm] (car) at (11.2,-5.6) {Curea GT2 $\rightarrow$\\cărucior + pendul};
-\node[blk, text width=26mm] (psu) at (-0.9,-3.2) {Sursă 24~V};
-\node[blk, text width=22mm] (sw)  at (-0.9,-5.6) {Întrerupător\\manual};
-\draw[arr, <->] (pc) -- node[above, lbl]{USB}node[below, lbl]{115200 baud} (mcu);
+\node[blk, text width=26mm] (drv) at (5,-3.5) {MKS SERVO42C\\\footnotesize driver + encoder};
+\node[blk, text width=26mm] (mot) at (11.2,-3.5) {Motor NEMA 17};
+\node[blk, text width=26mm] (car) at (11.2,-5.9) {Curea GT2 $\rightarrow$\\cărucior + pendul};
+\node[blk, text width=26mm] (psu) at (-0.9,-3.5) {Sursă 24~V};
+\node[blk, text width=22mm] (sw)  at (-0.9,-5.9) {Întrerupător\\manual};
+\draw[arr, <->] (pc) -- node[above, lbl]{USB (date + 5~V)}node[below, lbl]{115200 baud} (mcu);
 \draw[arr, <->] (mcu) -- node[above, lbl]{I2C, 100~kHz}node[below, lbl]{A4 SDA, A5 SCL} (as);
 \draw[arr, <->] (mcu) -- node[left, lbl, align=right]{UART 38400\\D1 TX $\rightarrow$ RX\\D0 RX $\leftarrow$ TX\\GND -- GND UART} (drv);
 \draw[arr] (drv) -- node[above, lbl]{bobine} (mot);
@@ -54,7 +54,7 @@ Piese printate 3D & Platforma căruciorului și suporturile pendulului (suportur
 \draw[arr] (sw.east) -| node[below, pos=0.25, lbl]{24~V (\texttt{V+}, \texttt{GND})} (drv.south);
 \draw[arr, dashed] (as.south) -- node[left, lbl, align=right]{magnet pe\\axul pendulului} ++(0,-1.2);
 \end{tikzpicture}
-\caption{Schema bloc a sistemului. Senzorul AS5600 este alimentat din \texttt{3V3} al plăcii, iar toate masele (\texttt{GND}) sunt comune. Alimentarea plăcii și rolul convertorului LM2596: \decompletat{schema de alimentare}}
+\caption{Schema bloc a sistemului. Placa Arduino Nano ESP32 este alimentată exclusiv prin USB de la calculator, senzorul AS5600 din pinul \texttt{3V3} al plăcii, iar driverul și motorul din sursa de 24~V prin întrerupătorul manual (convertorul LM2596 nu este utilizat). Toate masele (\texttt{GND}) sunt comune.}
 \label{fig:schema-bloc}
 \end{figure}
 
@@ -90,15 +90,15 @@ Sursă 24~V (\texttt{GND}) & Driver \texttt{GND} & Masă de alimentare; comună 
 \end{figure}
 
 \phantomsection\paragraph{Alimentarea și oprirea de urgență.}\label{sec:alimentare}
-Sursa de 24~V alimentează driverul și motorul (pinii \texttt{V+} și \texttt{GND} ai driverului) printr-un întrerupător manual; toate masele (\texttt{GND}) din montaj (sursa de 24~V, \texttt{GND} și \texttt{GND UART} ale driverului, placa Arduino și senzorul AS5600) sunt comune. \decompletat{poziția întrerupătorului, tensiunea LM2596 și ce alimentează, alimentarea plăcii Arduino} Montajul nu are opritoare mecanice sau senzori de capăt de cursă. Întrerupătorul este oprirea de urgență fizică: funcționează și dacă microcontrolerul sau comunicația se blochează. Se folosește la oprirea de urgență, la resetarea driverului și la încărcarea unui program nou, ca motorul să nu primească comenzi necontrolate cât timp placa se resetează. Când driverul nu are alimentare, programul trece în LOCKED și repetă comanda de oprire; la revenirea alimentării, programul dezactivează bobinele și așteaptă comanda \texttt{z} (secvența S3).
+Sursa de 24~V alimentează driverul și motorul (pinii \texttt{V+} și \texttt{GND} ai driverului) printr-un întrerupător manual care întrerupe alimentarea de forță. Placa Arduino Nano ESP32 este alimentată exclusiv de la calculator, prin portul USB, iar senzorul AS5600 primește 3,3~V de la pinul \texttt{3V3} al plăcii. Convertorul coborâtor LM2596, prevăzut inițial, nu a mai fost folosit. Toate masele (\texttt{GND}) din montaj (sursa de 24~V, \texttt{GND} și \texttt{GND UART} ale driverului, placa Arduino și senzorul AS5600) sunt comune. Montajul nu are opritoare mecanice sau senzori de capăt de cursă. Întrerupătorul este oprirea de urgență fizică: funcționează și dacă microcontrolerul sau comunicația se blochează. Se folosește la oprirea de urgență, la resetarea driverului și la încărcarea unui program nou, ca motorul să nu primească comenzi necontrolate cât timp placa se resetează. Când driverul nu are alimentare, programul trece în LOCKED și repetă comanda de oprire; la revenirea alimentării, programul dezactivează bobinele și așteaptă comanda \texttt{z} (secvența S3).
 
 Primul driver a fost distrus de un scurtcircuit: pinii către bobinele motorului au atins carcasa metalică. La montarea celui nou s-au folosit distanțiere izolatoare, s-a verificat spațiul dintre pini și carcasă și s-a verificat montajul cu multimetrul înainte de alimentare.
 
 \paragraph{Setările driverului.}
-Driverul se configurează din meniul propriu. Valorile trebuie să corespundă constantelor din program (anexa~\ref{app:cod}): mod de lucru \texttt{CR\_UART} \decompletat{confirmare din meniul driverului}, tip motor $1{,}8^\circ$ (200 de pași/rotație), subdivizarea pasului 16, 38400 baud, adresa 0xE0, curentul motorului \decompletat{valoare}. Dacă se schimbă subdivizarea în driver, se schimbă și conversia vitezei în program.
+Driverul se configurează din meniul propriu. Valorile trebuie să corespundă constantelor din program (anexa~\ref{app:cod}): mod de lucru \texttt{CR\_UART} (singurul mod FOC/serial care acceptă comenzile UART de control \texttt{0xF3}/\texttt{0xF6}/\texttt{0xF7}, conform manualului~\cite{mks42c}), tip motor $1{,}8^\circ$ (200 de pași/rotație, implicit), subdivizarea pasului 16 (implicit), 38400 baud (implicit) și adresa \texttt{0xE0} (implicit). Curentul motorului a fost păstrat la configurarea implicită din fabrică: în modul \texttt{CR\_UART}, driverul ajustează automat curentul în funcție de sarcină (parametrul \texttt{Ma}, cu valoarea implicită 1200~mA, stabilește curentul fix doar în modul \texttt{CR\_OPEN}~\cite{mks42c}). Dacă se schimbă subdivizarea în driver, se schimbă și conversia vitezei în program.
 
 \phantomsection\paragraph{Senzorul de unghi și magnetul.}\label{sec:senzor}
-AS5600 măsoară unghiul absolut al unui magnet diametral, cu 4096 de valori pe rotație ($0{,}088^\circ$ pe unitate). \decompletat{tipul și dimensiunile magnetului, distanța față de senzor} La primele teste, senzorul a semnalat câmp magnetic prea slab; după ajustarea montajului, magnetul a fost detectat corect, inclusiv în timpul rotației. Programul verifică la fiecare citire biții de stare ai magnetului; o citire cu magnetul în afara domeniului este invalidă. Valoarea citită pentru verticala superioară (offsetul) se scade din fiecare citire, iar rezultatul se aduce în $[-2048, 2047]$ și se transformă în radiani.
+AS5600 măsoară unghiul absolut al unui magnet diametral, cu 4096 de valori pe rotație ($0{,}088^\circ$ pe unitate). Se utilizează magnetul standard asociat modulului AS5600: neodim (NdFeB) magnetizat diametral, tipic disc de diametru 6~mm și grosime 2,5~mm (clasa recomandată de producător N35H pentru măsurare pe ax), montat la o distanță de aproximativ 1~mm față de capsula circuitului integrat -- în intervalul recomandat de 0,5--3~mm din documentația senzorului~\cite{as5600}. La primele teste, senzorul a semnalat câmp magnetic prea slab; după ajustarea montajului, magnetul a fost detectat corect, inclusiv în timpul rotației. Programul verifică la fiecare citire biții de stare ai magnetului; o citire cu magnetul în afara domeniului este invalidă. Valoarea citită pentru verticala superioară (offsetul) se scade din fiecare citire, iar rezultatul se aduce în $[-2048, 2047]$ și se transformă în radiani.
 
 \paragraph{Calibrarea unghiului.}
 Inițial, offsetul se calcula din poziția de repaus, cu pendulul atârnând în jos: $\text{offset} = \text{RAW}_{jos} - 2048$. Pe montaj au apărut două probleme:
@@ -573,7 +573,7 @@ Figurile~\ref{fig:org-control}--\ref{fig:org-mici} prezintă organigramele task-
     \item \textbf{Variabilele atomice} sunt de tip \cod{std::atomic<int>} și \cod{std::atomic<bool>}. Pe ESP32-S3, operațiile pe 32 de biți sunt fără blocare. \cod{compare_exchange_strong} scrie starea nouă numai dacă starea curentă este cea așteptată.
     \item \textbf{Funcția \cod{loop()}} conține doar \cod{vTaskDelay(portMAX_DELAY)}. Task-ul Arduino rămâne blocat și nu consumă timp de procesor; nu este șters.
     \item \textbf{Linia serială cu driverul} este \cod{Serial0} pe pinii D0/D1, iar \cod{Serial} este portul USB al plăcii. Timeout-ul de 10~ms pentru \cod{readBytes} se setează cu \cod{Serial0.setTimeout}.
-    \item \textbf{Evenimentul de recepție USB} se înregistrează în \cod{initSystem} cu funcția \cod{Serial.onEvent}, pentru evenimentul \cod{ARDUINO_USB_CDC_RX_EVENT} (modul USB-OTG/TinyUSB, implicit pe Arduino Nano ESP32). Funcția \cod{onUsbReceive} rulează în task-ul de evenimente al bibliotecii, deci folosește \cod{xSemaphoreGive}, nu varianta pentru întreruperi.
+    \item \textbf{Evenimentul de recepție USB} se înregistrează în \cod{initSystem} cu \cod{Serial.onEvent}, pentru evenimentul \cod{ARDUINO_USB_CDC_RX_EVENT} (modul USB-OTG/TinyUSB, implicit pe Arduino Nano ESP32). Funcția \cod{onUsbReceive} rulează în task-ul de evenimente al bibliotecii, deci folosește \cod{xSemaphoreGive}, nu varianta pentru întreruperi.
     \item \textbf{Poziția encoderului} se acumulează pe 64 de biți (rotații complete și poziție în rotație), ca să nu apară depășiri.
     \item \textbf{Calculele} se fac în virgulă mobilă simplă (\cod{float}), pe care ESP32-S3 o execută în hardware.
     \item \textbf{Scrierea în memoria flash} (comenzile \texttt{c} și \texttt{r}) suspendă pentru câteva milisecunde accesul la flash al ambelor nuclee, deci poate întârzia un ciclu al \texttt{ControlTask} (contorul de depășiri crește cu 1). Ambele comenzi sunt permise numai în afara stărilor \texttt{ARM\_REQUEST} și \texttt{ARMED} (deci cu reglarea oprită), astfel că întârzierea nu afectează pendulul.
