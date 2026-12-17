@@ -1,0 +1,25 @@
+# LaTeX / Overleaf build artifacts
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.pdf
+*.run.xml
+*.snm
+*.synctex.gz
+*.toc
+*.vrb
+_minted-*/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*~
+*.swp

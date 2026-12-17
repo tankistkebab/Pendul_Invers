@@ -36,7 +36,7 @@
 \emergencystretch=3em
 
 % Identificator din cod (permite caracterul _ fără escape).
-\newcommand{\cod}[1]{\texttt{\detokenize{#1}}}
+\DeclareRobustCommand{\cod}[1]{\texttt{\detokenize{#1}}}
 
 % Informație care trebuie completată de echipă după teste / măsurători.
 \newcommand{\decompletat}[1]{\textcolor{red}{\textbf{[De completat: #1]}}}
@@ -114,7 +114,7 @@
  \clearpage
 
 % Capitole
-\setlength{\parskip}{0.6em}
+\setlength{\parskip}{0.4em}
 \pagenumbering{arabic}
 
 \input{capitole/01_introducere}

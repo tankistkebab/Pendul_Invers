@@ -1,251 +1,121 @@
 #include "system_init.h"
 #include <Wire.h>
+#include <Preferences.h>
 
 #include "shared.h"
-#include <Preferences.h>
 #include "tasks.h"
-
-// ============================================================
-// 10. INITIALIZAREA SISTEMULUI
-// ============================================================
 
 // Initializeaza perifericele, obiectele FreeRTOS si task-urile.
 // Returneaza false la prima eroare.
 bool initSystem() {
-
-    // --------------------------------------------------------
-    // 10.1. Initializarea comunicatiei Serial
-    // --------------------------------------------------------
-
+    // 1. Comunicatia USB Serial (asteptare blocanta, nu busy-wait).
     Serial.begin(115200);
-
-    // Timp necesar initializarii comunicatiei cu calculatorul
-    // (asteptare blocanta, nu busy-wait).
     vTaskDelay(pdMS_TO_TICKS(1500));
 
-
-    // --------------------------------------------------------
-    // 10.2. Initializarea comunicatiei I2C
-    // --------------------------------------------------------
-
-    // Se utilizeaza pinii I2C impliciti ai Arduino Nano ESP32:
-    //
-    // SDA - A4
-    // SCL - A5
-    //
-    // Daca initializarea esueaza, task-urile nu sunt create.
+    // 2. Magistrala I2C pentru AS5600 (SDA = A4, SCL = A5).
     if (!Wire.begin()) {
         Serial.println("Eroare initializare I2C!");
         return false;
     }
-
-    // Frecventa magistralei I2C [Hz].
     Wire.setClock(100000);
-
-    // Limitarea timpului de asteptare pentru operatiile I2C.
-    // Se reduce astfel riscul blocarii task-ului de control
-    // in cazul unei erori de comunicatie.
     Wire.setTimeOut(2);
 
-    // Initializare comunicatie UART cu driverul.
-//
-// RX = D0
-// TX = D1
-Serial0.begin(UART_BAUD, SERIAL_8N1, D0, D1);
+    // 3. UART catre driverul MKS SERVO42C (RX = D0, TX = D1).
+    Serial0.begin(UART_BAUD, SERIAL_8N1, D0, D1);
+    Serial0.setTimeout(UART_TIMEOUT_MS);
 
-// Timpul maxim de asteptare blocanta a raspunsului driverului.
-Serial0.setTimeout(UART_TIMEOUT_MS);
-
-
-    // --------------------------------------------------------
-    // 10.2b. Citirea calibrarii unghiului salvate (comanda 'c')
-    // --------------------------------------------------------
-
-    // Daca exista un offset salvat in NVS, el are prioritate fata
-    // de angleOffset din config.h. Comanda 'r' il sterge.
+    // 4. Citirea calibrarii unghiului salvate in NVS (comanda 'c').
     {
         Preferences prefs;
-
-        if (prefs.begin(NVS_NAMESPACE, true) &&
-            prefs.isKey(NVS_OFFSET_KEY)) {
-
-            activeAngleOffset.store(
-                prefs.getInt(NVS_OFFSET_KEY, angleOffset));
-
-            Serial.printf("Offset unghi: %d (salvat cu 'c')\n",
-                          activeAngleOffset.load());
+        if (prefs.begin(NVS_NAMESPACE, true)) {
+            if (prefs.isKey(NVS_OFFSET_KEY)) {
+                activeAngleOffset.store(prefs.getInt(NVS_OFFSET_KEY, angleOffset));
+                Serial.printf("Offset unghi: %d (salvat cu 'c')\n",
+                              activeAngleOffset.load());
+            } else {
+                Serial.printf("Offset unghi: %d (config.h)\n", angleOffset);
+            }
+            prefs.end();
         } else {
-
-            Serial.printf("Offset unghi: %d (config.h)\n",
-                          angleOffset);
+            Serial.printf("Offset unghi: %d (config.h)\n", angleOffset);
         }
-
-        prefs.end();
     }
 
+    // 5. Verificarea perioadelor FreeRTOS (multipli intregi de tick si raport 4:1).
+    const TickType_t anglePeriod = pdMS_TO_TICKS(Ts_angle_ms);
+    const TickType_t posPeriod = pdMS_TO_TICKS(Ts_position_ms);
 
-    // --------------------------------------------------------
-    // 10.3. Verificarea perioadei FreeRTOS
-    // --------------------------------------------------------
-
-    // Conversia perioadei regulatorului de unghi in tick-uri.
-    const TickType_t period = pdMS_TO_TICKS(Ts_angle_ms);
-
-    // Verificam daca perioada de 5 ms poate fi reprezentata
-    // exact printr-un numar intreg de tick-uri FreeRTOS.
-    //
-    // Daca perioada nu este compatibila cu frecventa tick-ului,
-    // task-urile nu sunt create.
-    if (period == 0 ||
-        period * 1000 != Ts_angle_ms * configTICK_RATE_HZ) {
-
-        Serial.println("Perioada RTOS incompatibila!");
+    if (anglePeriod == 0 ||
+        anglePeriod * 1000 != Ts_angle_ms * configTICK_RATE_HZ ||
+        posPeriod == 0 ||
+        posPeriod * 1000 != Ts_position_ms * configTICK_RATE_HZ ||
+        Ts_position_ms % Ts_angle_ms != 0) {
+        Serial.println("Perioade RTOS incompatibile!");
         return false;
     }
 
-
-    // --------------------------------------------------------
-    // 10.4. Crearea cozii de telemetrie
-    // --------------------------------------------------------
-
-    // Coada retine o singura structura TimingData.
-    // Se pastreaza astfel cele mai recente date de diagnostic.
+    // 6. Crearea obiectelor de sincronizare si comunicare.
     telemetryQueue = xQueueCreate(1, sizeof(TimingData));
-
-    // Verificarea alocarii memoriei pentru coada.
     if (telemetryQueue == nullptr) {
-
-        Serial.println("Eroare creare queue!");
+        Serial.println("Eroare creare telemetryQueue!");
         return false;
     }
 
-    // Crearea mutex-ului pentru datele comune ale motorului.
-positionMutex = xSemaphoreCreateMutex();
+    positionMutex = xSemaphoreCreateMutex();
+    if (positionMutex == nullptr) {
+        Serial.println("Eroare creare positionMutex!");
+        return false;
+    }
 
-// Verificarea crearii mutex-ului.
-if (positionMutex == nullptr) {
+    motorQueue = xQueueCreate(1, sizeof(MotorCommand));
+    if (motorQueue == nullptr) {
+        Serial.println("Eroare creare motorQueue!");
+        return false;
+    }
 
-    Serial.println("Eroare creare mutex!");
-    return false;
-}
+    motorReadySemaphore = xSemaphoreCreateBinary();
+    if (motorReadySemaphore == nullptr) {
+        Serial.println("Eroare creare motorReadySemaphore!");
+        return false;
+    }
 
-// ------------------------------------------------------------
-// Crearea cozii pentru comenzile motorului
-// ------------------------------------------------------------
+    commandSemaphore = xSemaphoreCreateBinary();
+    if (commandSemaphore == nullptr) {
+        Serial.println("Eroare creare commandSemaphore!");
+        return false;
+    }
 
-// Coada pastreaza numai cea mai recenta comanda.
-motorQueue = xQueueCreate(
-    1,
-    sizeof(MotorCommand)
-);
+    // 7. Crearea task-urilor (CommandTask este creat ultimul).
+    if (xTaskCreatePinnedToCore(MotorTask, "Motor", MOTOR_TASK_STACK,
+                                nullptr, MOTOR_TASK_PRIO, nullptr,
+                                MOTOR_TASK_CORE) != pdPASS) {
+        Serial.println("Eroare creare MotorTask!");
+        return false;
+    }
 
-if (motorQueue == nullptr) {
-
-    Serial.println("Eroare creare motorQueue!");
-
-    return false;
-}
-
-
-// ------------------------------------------------------------
-// Crearea semaforului binar pentru initializare
-// ------------------------------------------------------------
-
-motorReadySemaphore = xSemaphoreCreateBinary();
-
-if (motorReadySemaphore == nullptr) {
-
-    Serial.println("Eroare creare semafor!");
-
-    return false;
-}
-
-// Crearea task-ului responsabil pentru comunicatia UART.
-if (xTaskCreatePinnedToCore(
-        MotorTask,      // Functia executata
-        "Motor",        // Numele task-ului
-        4096,           // Dimensiunea stivei [bytes]
-        nullptr,        // Parametri
-        3,              // Prioritate
-        nullptr,        // Handle
-        0               // Nucleu
-    ) != pdPASS) {
-
-    Serial.println("Eroare creare MotorTask!");
-    return false;
-}
-
-
-    // --------------------------------------------------------
-    // 10.5. Crearea task-ului de control
-    // --------------------------------------------------------
-
-    // ControlTask ruleaza pe nucleul 1 si are prioritate
-    // mai mare decat task-ul de telemetrie.
-    if (xTaskCreatePinnedToCore(
-        ControlTask,     // Functia executata de task
-        "Control",       // Numele task-ului
-        4096,            // Dimensiunea stivei [bytes]
-        nullptr,         // Parametrii transmisi task-ului
-        4,               // Prioritatea task-ului
-        nullptr,         // Handle-ul task-ului (neutilizat)
-        1                // Nucleul de executie
-    ) != pdPASS) {
-
+    if (xTaskCreatePinnedToCore(ControlTask, "Control", CONTROL_TASK_STACK,
+                                nullptr, CONTROL_TASK_PRIO, nullptr,
+                                CONTROL_TASK_CORE) != pdPASS) {
         Serial.println("Eroare creare ControlTask!");
         return false;
     }
 
-
-    // --------------------------------------------------------
-    // 10.6. Crearea task-ului de telemetrie
-    // --------------------------------------------------------
-
-    // TelemetryTask ruleaza pe nucleul 0.
-    // Prioritatea sa este mai mica, deoarece afisarea datelor
-    // nu reprezinta o operatie critica in timp real.
-    if (xTaskCreatePinnedToCore(
-        TelemetryTask,   // Functia executata de task
-        "Telemetry",     // Numele task-ului
-        4096,            // Dimensiunea stivei [bytes]
-        nullptr,         // Parametrii transmisi task-ului
-        1,               // Prioritatea task-ului
-        nullptr,         // Handle-ul task-ului (neutilizat)
-        0                // Nucleul de executie
-    ) != pdPASS) {
-
+    if (xTaskCreatePinnedToCore(TelemetryTask, "Telemetry", TELEMETRY_TASK_STACK,
+                                nullptr, TELEMETRY_TASK_PRIO, nullptr,
+                                TELEMETRY_TASK_CORE) != pdPASS) {
         Serial.println("Eroare creare TelemetryTask!");
         return false;
     }
 
-
-    // --------------------------------------------------------
-    // 10.7. Crearea task-ului de comenzi
-    // --------------------------------------------------------
-
-    // Semaforul pentru comenzi si legarea lui de evenimentul USB RX.
-    commandSemaphore = xSemaphoreCreateBinary();
-
-    if (commandSemaphore == nullptr) {
-
-        Serial.println("Eroare creare semafor comenzi!");
-        return false;
+    Serial.onEvent(ARDUINO_USB_CDC_RX_EVENT, onUsbReceive);
+    // Daca au sosit deja caractere in timpul intarzierii initiale de 1,5 s.
+    if (Serial.available()) {
+        xSemaphoreGive(commandSemaphore);
     }
 
-    Serial.onEvent(ARDUINO_USB_CDC_RX_EVENT, onUsbReceive);
-
-    // Creat ultimul: armarea devine posibila numai dupa ce
-    // toate celelalte obiecte si task-uri au fost create.
-    if (xTaskCreatePinnedToCore(
-        CommandTask,     // Functia executata de task
-        "Command",       // Numele task-ului
-        4096,            // Dimensiunea stivei [bytes]
-        nullptr,         // Parametrii transmisi task-ului
-        2,               // Prioritatea task-ului
-        nullptr,         // Handle-ul task-ului (neutilizat)
-        0                // Nucleul de executie
-    ) != pdPASS) {
-
+    if (xTaskCreatePinnedToCore(CommandTask, "Command", COMMAND_TASK_STACK,
+                                nullptr, COMMAND_TASK_PRIO, nullptr,
+                                COMMAND_TASK_CORE) != pdPASS) {
         Serial.println("Eroare creare CommandTask!");
         return false;
     }
@@ -254,7 +124,7 @@ if (xTaskCreatePinnedToCore(
         "Comenzi: a = armare | s = oprire | "
         "h = revenire la x=0 (din LOCKED) | "
         "z = origine in pozitia curenta | "
-        "c = calibrare unghi (pendul tinut vertical, se salveaza) | "
+        "c = calibrare unghi (pendul vertical, se salveaza) | "
         "r = sterge calibrarea salvata");
 
     return true;

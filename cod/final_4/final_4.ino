@@ -9,7 +9,7 @@
 //   safety.h/.cpp       limita de cursa, numele starilor
 //   control_task.cpp    ControlTask  (nucleul 1, 5 ms)
 //   motor_task.cpp      MotorTask    (nucleul 0, 20 ms)
-//   command_task.cpp    CommandTask  (nucleul 0, comenzi a/s/h/z)
+//   command_task.cpp    CommandTask  (nucleul 0, comenzi a/s/h/z/c/r)
 //   telemetry_task.cpp  TelemetryTask (nucleul 0, afisare)
 //   system_init.h/.cpp  initSystem()
 //

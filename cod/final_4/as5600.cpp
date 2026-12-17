@@ -14,6 +14,9 @@
 //
 // Returneaza valoarea citita sau -1 in cazul unei erori I2C.
 int readRegister(uint8_t reg, uint8_t count) {
+    if (count == 0 || count > 3) {
+        return -1;
+    }
 
     // Selectarea dispozitivului I2C si a registrului dorit.
     Wire.beginTransmission(AS5600_ADDRESS);
@@ -26,17 +29,15 @@ int readRegister(uint8_t reg, uint8_t count) {
     }
 
     // Solicitarea numarului necesar de octeti.
-    // Verificam daca toti octetii au fost receptionati.
     if (Wire.requestFrom(AS5600_ADDRESS, count) != count) {
         return -1;
     }
 
     int value = 0;
 
-    // Combinarea octetilor receptionati intr-o singura valoare.
     // Primul octet receptionat este cel mai semnificativ.
-    for (int i = 0; i < count; i++) {
-        value = (value << 8) | Wire.read();
+    for (uint8_t i = 0; i < count; i++) {
+        value = (value << 8) | (Wire.read() & 0xFF);
     }
 
     return value;

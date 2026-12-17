@@ -192,17 +192,16 @@ bool stopMotor() {
 
 // Solicitarea opririi si actualizarea starii.
 void requestMotorStop() {
-
     bool stopped = stopMotor();
-
     stopAcknowledged.store(stopped);
 
     if (stopped) {
-
         appliedStep.store(0);
-
+        if (stopLatencyPending.exchange(false)) {
+            uint32_t elapsed = (uint32_t)esp_timer_get_time() - stopRequestedAt_us.load();
+            lastStopLatency_us.store((int32_t)elapsed);
+        }
     } else {
-
         // Blocarea repornirii in cazul unei erori STOP.
         testState.store(LOCKED);
     }

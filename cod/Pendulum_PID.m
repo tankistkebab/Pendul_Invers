@@ -126,4 +126,4 @@ x_resolution = distance_per_rev/motor_encoder_counts;
 
 %% Intarziere comunicatie UART
 
-T_uart = 0.015;    % Intarziere de 5 ms
+T_uart = 0.015;    % Intarziere de 15 ms

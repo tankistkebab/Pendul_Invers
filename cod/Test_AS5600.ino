@@ -56,7 +56,12 @@ void loop() {
     // Linii adaugate pentru diagnosticul ulterior al magnetului.
     int agc = readRegister(0x1A, 1);
     int magnitude = readRegister(0x1B, 2);
-    Serial.print("AGC: "); Serial.print(agc);
-    Serial.print(" | Magnitude: "); Serial.println(magnitude);
+    if (agc >= 0 && magnitude >= 0) {
+        magnitude &= 0x0FFF;
+        Serial.print("AGC: "); Serial.print(agc);
+        Serial.print(" | Magnitude: "); Serial.println(magnitude);
+    } else {
+        Serial.println("Eroare citire AGC / Magnitude");
+    }
     delay(100);
 }
