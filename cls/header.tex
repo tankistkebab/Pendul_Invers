@@ -2,8 +2,14 @@
 
 %pachete standard pentru limba română
 \usepackage[romanian]{babel}
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
 
 % An universitar -- se modifică într-un singur loc (pagina de titlu + antet)
 \newcommand{\anuniv}{2026-2027}
