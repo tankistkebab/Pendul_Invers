@@ -15,6 +15,7 @@ Anexa conține tot ce ține de cod:
 \centering
 \footnotesize
 \renewcommand{\arraystretch}{1.25}
+\caption{Fișierele de cod incluse.}
 \begin{tabular}{|l|L{0.62\textwidth}|}
 \hline
 \textbf{Fișier} & \textbf{Conținut} \\ \hline
@@ -22,14 +23,13 @@ Anexa conține tot ce ține de cod:
 \texttt{cod/Pendulum\_PID.m} & Scriptul MATLAB cu parametrii modelului și ai regulatoarelor (secțiunea~\ref{sec:listare-matlab}). \\ \hline
 \texttt{cod/Test\_AS5600.ino} & Programul de test pentru senzor (secțiunea~\ref{sec:listare-as5600}). \\ \hline
 \end{tabular}
-\caption{Fișierele de cod incluse.}
 \end{table}
 
-Programul se compilează în Arduino IDE pentru placa \enquote{Arduino Nano ESP32} (pachetul \enquote{Arduino ESP32 Boards} 2.0.18-arduino.5, identificator \cod{arduino:esp32:nano_nora}). Toate fișierele din \texttt{cod/final\_4/} se pun în același folder, numit \texttt{final\_4}, și se deschide \texttt{final\_4.ino}; Arduino IDE compilează automat celelalte fișiere ca tab-uri ale proiectului. Nu folosește biblioteci externe: FreeRTOS, \cod{Wire}, \cod{Preferences} și \cod{std::atomic} fac parte din pachetul plăcii, respectiv din compilator. Înainte de încărcarea programului, alimentarea motorului se întrerupe din întrerupătorul manual.
+Programul se compilează în Arduino IDE pentru placa \enquote{Arduino Nano ESP32} (pachetul \enquote{Arduino ESP32 Boards} 2.0.18-arduino.5, identificator \cod{arduino:esp32:nano_nora}, în modul USB implicit USB-OTG/TinyUSB, necesar pentru evenimentul \cod{ARDUINO_USB_CDC_RX_EVENT}). Toate fișierele din \texttt{cod/final\_4/} se pun în același folder, numit \texttt{final\_4}, și se deschide \texttt{final\_4.ino}; Arduino IDE compilează automat celelalte fișiere ca tab-uri ale proiectului. Nu folosește biblioteci externe: FreeRTOS, \cod{Wire}, \cod{Preferences} și \cod{std::atomic} fac parte din pachetul plăcii, respectiv din compilator. Înainte de încărcarea programului, alimentarea motorului se întrerupe din întrerupătorul manual.
 
 \section{Organizarea programului \texttt{final\_4}}
 
-Programul a fost scris inițial într-un singur fișier, de aproximativ 2250 de linii. Pentru a fi mai ușor de citit și de depanat, a fost împărțit în module, fără schimbări de comportament; varianta într-un singur fișier a fost păstrată separat. Fiecare task și fiecare periferic are fișierul lui (tabelul~\ref{tab:module}).
+Programul a fost scris inițial într-un singur fișier, de aproximativ 2250 de linii. Pentru a fi mai ușor de citit și de depanat, a fost împărțit în module (2560 de linii în total, incluzând antetele și comentariile), fără schimbări de comportament; varianta într-un singur fișier a fost păstrată separat (nu este inclusă în arhiva curentă). Fiecare task și fiecare periferic are fișierul lui (tabelul~\ref{tab:module}).
 
 {\footnotesize
 \renewcommand{\arraystretch}{1.2}
@@ -78,10 +78,10 @@ Programul a fost scris inițial într-un singur fișier, de aproximativ 2250 de 
 \cod{angleOffset} & 1089 & Valoarea pentru verticala superioară, folosită dacă nu există o calibrare salvată cu \texttt{c} \\ \hline
 \cod{tau_filter}, \cod{alpha} & 20~ms, 0,221199 & Filtrul vitezei unghiulare \\ \hline
 \multicolumn{3}{|l|}{\textit{Regulatoare}} \\ \hline
-\cod{Kp_angle}, \cod{Kd_angle} & 40,17138; 4,72690 & PD de unghi \\ \hline
+\cod{Kp_angle}, \cod{Kd_angle} & 40,17138~m/(s$^2\cdot$rad); 4,72690~m/(s$\cdot$rad) & PD de unghi \\ \hline
 \cod{a_max} & 8~m/s$^2$ & Accelerația maximă \\ \hline
-\cod{Kp_pos}, \cod{Kd_pos} & 0,07551; 0,13751 & PID de poziție, componentele P și D \\ \hline
-\cod{Ki_pos} & 0,02 & Componenta integrală a regulatorului de poziție \\ \hline
+\cod{Kp_pos}, \cod{Kd_pos} & 0,07551~rad/m; 0,13751~rad$\cdot$s/m & PID de poziție, componentele P și D \\ \hline
+\cod{Ki_pos} & 0,02~rad/(m$\cdot$s) & Componenta integrală a regulatorului de poziție \\ \hline
 \cod{Ts_position} & 0,020~s & Perioada regulatorului de poziție (pasul integratorului) \\ \hline
 \cod{thetaI_max} & $2^\circ$ & Limita contribuției integratorului \\ \hline
 \cod{xRef} & 0~m & Poziția de referință \\ \hline
@@ -136,7 +136,7 @@ Programul a fost scris inițial într-un singur fișier, de aproximativ 2250 de 
         \item \cod{appliedStep} -- ultima treaptă de viteză confirmată;
         \item \cod{zeroRequest} -- cerere de origine nouă;
         \item \cod{activeAngleOffset} -- offsetul unghiului folosit de \texttt{ControlTask};
-        \item \cod{latestRawAngle} -- ultima citire brută validă a senzorului ($-1$ dacă este invalidă).
+        \item \cod{latestRawAngle} -- ultima citire brută validă a senzorului ($-1$ dacă magnetul este în afara domeniului; în codul curent nu se resetează pe ramura de eroare I2C).
     \end{itemize}
     \item Memoria nevolatilă (NVS): spațiul de nume \cod{pendul}, cheia \cod{offset}. Este scrisă de comanda \texttt{c}, ștearsă de \texttt{r} și citită o singură dată, în \cod{initSystem}.
 \end{itemize}
@@ -165,7 +165,7 @@ Programul a fost scris inițial într-un singur fișier, de aproximativ 2250 de 
 \cod{TelemetryTask} & Așteaptă în coada de telemetrie și afișează o linie de diagnostic. \\ \hline
 \cod{CommandTask} & Așteaptă blocat pe \cod{commandSemaphore}, apoi citește tastele \texttt{a}, \texttt{s}, \texttt{h}, \texttt{z} și schimbă starea atomic. Pentru \texttt{c} și \texttt{r} schimbă offsetul unghiului, îl scrie sau îl șterge din NVS și confirmă pe Serial; le refuză în ARM\_REQUEST și ARMED. \\ \hline
 \cod{onUsbReceive} & Apelată de biblioteca USB la sosirea datelor; dă \cod{commandSemaphore}. \\ \hline
-\cod{initSystem} & Inițializează Serial, I2C, linia serială cu driverul (cu timeout-ul de recepție), citește offsetul salvat în NVS, verifică perioada, creează obiectele, înregistrează evenimentul de recepție USB și creează task-urile; întoarce \cod{false} la prima eroare. \\ \hline
+\cod{initSystem} & Inițializează Serial, I2C, linia serială cu driverul (cu timeout-ul de recepție), citește offsetul salvat în NVS, verifică perioada \cod{Ts_angle_ms}, creează obiectele, înregistrează evenimentul de recepție USB și creează task-urile; întoarce \cod{false} la prima eroare. \\ \hline
 \cod{setup}, \cod{loop} & \cod{setup} apelează \cod{initSystem}; \cod{loop} apelează \cod{vTaskDelay(portMAX_DELAY)} și blochează task-ul Arduino. \\ \hline
 \end{longtable}
 }
@@ -178,6 +178,7 @@ Fiecare cadru începe cu adresa driverului (0xE0) și se termină cu o sumă de 
 \centering
 \footnotesize
 \renewcommand{\arraystretch}{1.25}
+\caption{Cadrele folosite în comunicația cu driverul.}
 \begin{tabular}{|l|l|L{0.4\textwidth}|}
 \hline
 \textbf{Comandă} & \textbf{Cadru trimis} & \textbf{Răspuns} \\ \hline
@@ -187,7 +188,6 @@ Dezactivare motor & \texttt{E0 F3 00 D3} & \texttt{E0 01 E1} \\ \hline
 Rotire & \texttt{E0 F6} $vv$ $cs$ & \texttt{E0 01 E1}; $vv$: bitul 7 = sensul, biții 0--6 = viteza (1--127) \\ \hline
 Oprire & \texttt{E0 F7 D7} & \texttt{E0 01 E1} \\ \hline
 \end{tabular}
-\caption{Cadrele folosite în comunicația cu driverul.}
 \end{table}
 
 \section{Conversiile implementate}
@@ -212,7 +212,7 @@ Semnul minus aduce sensul pozitiv al lui $x$ la convenția proiectului (spre dre
 \begin{equation}
 n = \mathrm{round}\!\left(\frac{v_{ref}}{0{,}00625}\right),\qquad |n| \le 32 \text{ (limita curentă, 0,20~m/s)}.
 \end{equation}
-Semnul lui $n$ dă sensul (bitul 7), iar $|n|$ viteza. Comanda se trimite numai când treapta se schimbă.
+Semnul lui $n$ dă sensul (bitul 7), iar $|n|$ viteza. Pentru $n = 0$, \texttt{MotorTask} trimite comanda de oprire (\texttt{0xF7}) dacă nu este deja confirmată. Comanda de rotire se trimite numai când treapta se schimbă.
 
 \section{Telemetria}
 
@@ -222,7 +222,7 @@ O linie de telemetrie (10~Hz) conține:
     \item unghiul, offsetul folosit (\cod{Offset}), viteza unghiulară filtrată, referința unghiulară, contribuția integratorului (\cod{ThetaI}), media unghiului de la ultima armare (\cod{ThetaAvg}), accelerația și viteza de referință;
     \item poziția, viteza căruciorului, viteza acceptată de task-ul motorului, durata citirii seriale și depășirile \texttt{MotorTask} (\cod{MotorMissed});
     \item validitatea senzorului, a encoderului, a vitezei și a comenzii; inițializarea motorului; permisiunea de reglare;
-    \item starea aplicației, treapta aplicată și confirmările de oprire și de dezactivare.
+    \item starea aplicației, treapta aplicată și confirmările de oprire și de dezactivare (citite direct din variabilele atomice în momentul afișării).
 \end{itemize}
 
 \section{Listarea programului \texttt{final\_4}}\label{sec:listare-final4}
@@ -248,7 +248,7 @@ Fișierele sunt listate în ordinea din tabelul~\ref{tab:module}.
 \listare{system_init.cpp}
 
 \section{Scriptul MATLAB \texttt{Pendulum\_PID.m}}\label{sec:listare-matlab}
-Scriptul de proiectare, nemodificat. Valorile din script diferă de cele din \texttt{final\_4}: $K_{p,\theta}$ 38,17 față de 40,17, $a_{max}$ 6 față de 8~m/s$^2$, $K_{p,x}$ și $K_{d,x}$ 0,08551 și 0,14751 față de 0,07551 și 0,13751; scriptul nu are componentă integrală de poziție. Vezi secțiunea~\ref{sec:model}.
+Scriptul de proiectare, nemodificat. Valorile din script diferă de cele din \texttt{final\_4}: $K_{p,\theta}$ 38,17 față de 40,17, $a_{max}$ 6 față de 8~m/s$^2$, $K_{p,x}$ și $K_{d,x}$ 0,08551 și 0,14751 față de 0,07551 și 0,13751; scriptul nu are componentă integrală de poziție (iar la final, comentariul variabilei \cod{T_uart = 0.015} menționează 5~ms în loc de 15~ms). Vezi secțiunea~\ref{sec:model}.
 \lstinputlisting[language=Matlab]{cod/Pendulum_PID.m}
 
 \section{Programul de test \texttt{Test\_AS5600.ino}}\label{sec:listare-as5600}

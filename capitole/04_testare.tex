@@ -36,7 +36,7 @@ Versiunea anterioară, cu driverul conectat prin linia serială, a funcționat p
 \section{Testarea \texttt{final\_4} pe montaj}\label{sec:teste-montaj}
 
 \paragraph{Pornirea, senzorul și driverul.}
-Cu driverul nealimentat, telemetria a arătat ce era de așteptat: senzorul de unghi valid, encoderul motorului invalid, starea LOCKED, oprirea neconfirmată și contorul de depășiri al \texttt{MotorTask} în creștere (fiecare citire expiră după 10~ms). \texttt{ControlTask} a păstrat perioada de 5000~$\mu$s, fără depășiri: blocarea \texttt{MotorTask} pe linia serială nu a întârziat bucla de unghi.
+Cu driverul nealimentat, telemetria a arătat ce era de așteptat: senzorul de unghi valid, encoderul motorului invalid, starea LOCKED, oprirea neconfirmată și contorul de depășiri al \texttt{MotorTask} în creștere (într-un ciclu \texttt{LOCKED} cu oprire neconfirmată au loc trei tranzacții UART -- \texttt{STOP}, citire encoder și din nou \texttt{STOP} -- fiecare cu timeout de 10~ms, astfel că ciclul depășește 30~ms). \texttt{ControlTask} a păstrat perioada de 5000~$\mu$s, fără depășiri: blocarea \texttt{MotorTask} pe linia serială nu a întârziat bucla de unghi.
 
 \paragraph{Măsurarea poziției.}
 Cu bobinele dezactivate (\texttt{s}), căruciorul a fost deplasat cu mâna. O deplasare de 100~mm spre dreapta a fost citită ca $x \approx +100$~mm, iar la revenirea la semnul de mijloc $x \approx 0$. Scara și sensul sunt corecte. Cursa măsurată de la mijloc a fost de 272~mm spre dreapta și 282~mm spre stânga; limita din program a devenit $x_{half} = 0{,}26$~m ($x_{lim} = 0{,}24$~m).
@@ -72,7 +72,7 @@ Magnetul rotit din nou (la verticală: $-5^\circ$); calibrare cu \texttt{c} la v
 Un pendul inversat real nu rămâne nemișcat, dar oscilația căruciorului are și cauze de rezoluție. O abatere de poziție de 1~cm produce o referință unghiulară de doar $0{,}043^\circ$, sub rezoluția senzorului ($0{,}088^\circ$). Comanda de viteză are trepte de 6,25~mm/s. Bucla de poziție este lentă (polii din secțiunea~\ref{sec:model}), iar integratorul îi micșorează amortizarea. Mai pot contribui jocul curelei și magnetul nefixat. \decompletat{rezultatul testului cu $K_{i,x} = 0$, pentru separarea cauzelor}
 
 \paragraph{Revenirea la mijloc după căderi.}
-După perturbații mari și căderi ale pendulului, comanda \texttt{h} nu a mai adus căruciorul exact la semnul de mijloc. Encoderul este pe axul motorului, deci o alunecare a curelei pe roată sau pierderea de pași nu se vede în $x$. \decompletat{verificarea alunecării cu marcaje pe ax, roată și curea}
+După perturbații mari și căderi ale pendulului, comanda \texttt{h} nu a mai adus căruciorul exact la semnul de mijloc. Encoderul este pe axul motorului, deci pierderea de pași (rămânerea în urmă a rotorului) ar fi vizibilă în $x$; în schimb, o alunecare a curelei pe roată, a roții pe axul motorului sau a magnetului encoderului pe ax nu se vede în $x$. \decompletat{verificarea alunecării cu marcaje pe ax, roată și curea}
 
 \section{Scenariile de test}\label{sec:scenarii}
 
@@ -97,8 +97,8 @@ T5 & S2 & În ARMED, tasta \texttt{s}. & LOCKED; oprire confirmată de driver. &
 T6 & S2 & Din LOCKED, tasta \texttt{h}, apoi \texttt{a}. & Căruciorul ajunge la mai puțin de 1~mm de origine; WAIT\_ARM; rearmare fără reset. & Confirmat; după căderi, $x = 0$ nu mai corespunde semnului (secțiunea~\ref{sec:teste-montaj}). \\ \hline
 T7 & E6 & Tastele \texttt{a} și \texttt{s} trimise în același mesaj (\texttt{as}). & Starea finală LOCKED, indiferent de ordinea în care task-urile văd comenzile. & \decompletat{} \\ \hline
 T8 & E2 & Căruciorul este împins spre capăt (de mână, în ARMED, sau cu origine deplasată prin \texttt{z}). & LOCKED înainte de $|x| = 0{,}24$~m. & Confirmat: oprire la limite. \\ \hline
-T9 & -- & Origine stabilită greșit (\texttt{z} lângă capăt), apoi \texttt{h} în sens greșit sau peste limită. & Revenirea se oprește după cel mult 5~mm de îndepărtare sau la depășirea limitei; LOCKED. & \decompletat{} \\ \hline
-T10 & S3 & Program încărcat cu motorul nealimentat; apoi alimentare, \texttt{z}, \texttt{a}. & LOCKED până la alimentare; oprire confirmată, bobine dezactivate; după \texttt{z}, WAIT\_ARM; armarea funcționează. & Parțial: LOCKED, encoder invalid, oprire neconfirmată. După \texttt{z}, bobinele au rămas active până la \texttt{s}. \\ \hline
+T9 & -- & Origine stabilită greșit (\texttt{z} lângă capăt), apoi \texttt{h} în sens greșit sau peste limită ($|x| > 0{,}26$~m). & Revenirea se oprește după cel mult 5~mm de îndepărtare față de $|x|$ inițial sau la depășirea limitei; LOCKED. & \decompletat{} \\ \hline
+T10 & S3 & Program încărcat cu motorul nealimentat; apoi alimentare, \texttt{z}, \texttt{a}. & LOCKED până la alimentare; oprire confirmată, bobine dezactivate; după \texttt{z}, WAIT\_ARM; armarea funcționează. & Parțial: LOCKED, encoder invalid, oprire neconfirmată. După \texttt{z}, bobinele au rămas active până la \texttt{s} (în \cod{motor_task.cpp}, \texttt{z} trece în WAIT\_ARM înaintea blocului \cod{enableMotor(false)} din LOCKED, iar în WAIT\_ARM bobinele nu sunt dezactivate). \\ \hline
 T11 & -- & În ARMED, alimentarea motorului este întreruptă din întrerupător. & LOCKED (citiri eșuate); la revenire, oprire confirmată. & \decompletat{} \\ \hline
 T12 & E7, E9 & Funcționare continuă, cu tastare repetată și telemetrie activă. & Perioada 5000~$\mu$s, 0 depășiri; durata citirii poziției afișată în telemetrie. & \decompletat{} \\ \hline
 T13 & -- & Pendul ținut vertical (nivelă), tasta \texttt{c}; apoi reset. & $\theta \approx 0$ după \texttt{c}; după reset, mesajul \enquote{salvat cu 'c'} și același $\theta$. În ARMED, \texttt{c} este refuzată. & Parțial: $\theta = 0{,}4^\circ$ la verticala telefonului. \decompletat{păstrarea după reset} \\ \hline
@@ -121,12 +121,12 @@ T14 & S1 & Origine cu \texttt{z}, pendul ridicat, \texttt{a}, pendul eliberat, 1
 \endhead
 C1 -- periodicitate & \cod{xTaskDelayUntil}, nucleul 1 dedicat, timeout 0 în \texttt{ControlTask} & T1, T12 & Etape anterioare: 5000~$\mu$s, 0 depășiri. \texttt{final\_4}: 5000~$\mu$s, 0 depășiri, inclusiv cu driverul nealimentat. \decompletat{cu motorul în funcțiune} \\ \hline
 C2 -- cursă & \cod{isPositionSafe} în ambele task-uri & T8 & Confirmat pe montaj. \\ \hline
-C3 -- unghi maxim & comparație cu $\theta_{max}$ la 5~ms $\rightarrow$ LOCKED & T3, T4 & T4 confirmat. \decompletat{T3} \\ \hline
+C3 -- unghi maxim & comparație cu $\theta_{max}$ la 5~ms $\rightarrow$ LOCKED & T3, T4 & T4 confirmat parțial (oprirea la depășirea unghiului). \decompletat{T3} \\ \hline
 C4 -- date comune & \cod{positionMutex} cu copie; cozi & T12 & \decompletat{} \\ \hline
 C5 -- afișare & \cod{telemetryQueue}, prioritate 1 & T12 & Etape anterioare: afișare la 100~ms, fără depășiri. \texttt{final\_4}: \decompletat{} \\ \hline
-C6 -- pornire/oprire & mașina de stări atomică, comparare și înlocuire & T2, T4, T5, T6, T7 & T2, T5, T6 confirmate. \decompletat{T7} \\ \hline
+C6 -- pornire/oprire & mașina de stări atomică, comparare și înlocuire & T2, T4, T5, T6, T7 & T2, T5, T6 confirmate. \decompletat{T4 (rămânerea în LOCKED), T7} \\ \hline
 C7 -- driver & proprietar unic UART, vechimea datelor, verificarea răspunsurilor & T9, T10, T11 & T10 parțial: driverul nealimentat duce în LOCKED. \decompletat{T9, T11} \\ \hline
-C8 -- reacția la \texttt{s} & semafor USB, prioritate 2, verificarea stării la fiecare ciclu de 20~ms & T5, T7 & T5 confirmat. \decompletat{timpul măsurat} \\ \hline
+C8 -- reacția la \texttt{s} & semafor USB, prioritate 2, verificarea stării la fiecare ciclu de 20~ms & T5, T7 & T5 confirmat. \decompletat{T7 și timpul măsurat} \\ \hline
 \end{longtable}
 }
 
@@ -137,9 +137,9 @@ Perioada reală a \texttt{ControlTask} se măsoară la fiecare ciclu cu \cod{esp
 
 \paragraph{Analiza cazului cel mai defavorabil.}
 \begin{lista}
-    \item \textbf{\texttt{ControlTask}:} citirea I2C este limitată la 2~ms de timeout; calculele sunt de ordinul zecilor de microsecunde. Task-ul nu așteaptă după alte task-uri, deci se încadrează în 5~ms.
-    \item \textbf{\texttt{MotorTask}:} citirea poziției și comanda de viteză durează în mod normal cel puțin 4,7~ms. Dacă ambele răspunsuri lipsesc, fiecare așteptare este limitată la 10~ms, deci ciclul ajunge la perioada de 20~ms; eroarea de comunicație trece oricum sistemul în LOCKED.
-    \item \textbf{Comanda \texttt{s} (C8):} \texttt{CommandTask} este deblocat la recepție și scrie LOCKED imediat. \texttt{MotorTask} vede starea la începutul următorului ciclu, după cel mult 20~ms, și trimite oprirea în 1,6~ms. Rezultă aproximativ 22~ms plus latența USB, sub limita de 50~ms.
+    \item \textbf{\texttt{ControlTask}:} pe un ciclu se fac două apeluri \cod{readRegister} (\cod{RAW_ANGLE_REG} și \cod{STATUS_REG}), iar \cod{Wire.setTimeOut(2)} limitează fiecare operație I2C la 2~ms. Dacă prima citire eșuează, a doua este omisă ($\approx 2$~ms); dacă prima reușește aproape de limită și a doua expiră, așteptarea cumulată poate ajunge la $\approx 4$~ms (sau o poate depăși dacă ambele faze ale unui apel -- scrierea adresei și cererea de octeți -- ating timeout-ul). Calculele sunt de ordinul zecilor de microsecunde, iar task-ul nu așteaptă după alte task-uri, deci în funcționare normală (citire I2C sub 1~ms) se încadrează cu marjă în 5~ms.
+    \item \textbf{\texttt{MotorTask}:} în regim normal ARMED, citirea poziției și o comandă de viteză durează cel puțin 4,7~ms (numai 2,9~ms dacă treapta nu se schimbă), iar la prima mișcare (\cod{read} + \cod{enable} + \cod{rotate}) cel puțin 6,5~ms; dacă o comandă de rotire este respinsă fără timeout și declanșează \cod{stop} și \cod{disable}, au loc până la 5 tranzacții ($\ge 9{,}9$~ms). În caz de eroare de comunicație (\cod{UART_TIMEOUT_MS} = 10~ms per tranzacție, plus $\approx 0{,}8$--$1{,}0$~ms pentru transmisia comenzii), un ciclu poate depăși perioada de 20~ms: de exemplu, în LOCKED cu oprire neconfirmată (driver nealimentat) se încearcă trei tranzacții (\cod{STOP}, citire encoder, \cod{STOP}), totalizând $\approx 32$~ms; similar, în ARMED un timeout la \cod{enable} sau \cod{rotate} urmat de un \cod{STOP} eșuat depășește 25~ms, iar în HOMING un timeout la citirea encoderului urmat de două încercări \cod{STOP} ajunge tot la $\approx 32$~ms. În toate aceste cazuri sistemul este trecut în LOCKED, iar depășirea este contorizată în \cod{MotorMissed}.
+    \item \textbf{Comanda \texttt{s} (C8):} \texttt{CommandTask} este deblocat la recepție și scrie LOCKED imediat. În funcționare normală (driverul răspunde fără timeout), \texttt{MotorTask} vede starea cel târziu la începutul următorului ciclu (după cel mult 20~ms) și trimite oprirea în 1,56~ms, rezultând aproximativ 22~ms plus latența USB și timpul de răspuns al driverului -- sub limita de 50~ms. Dacă în ciclul aflat în curs apar timeout-uri UART, trimiterea \texttt{STOP} poate fi întârziată până la $\approx 32$~ms; dacă driverul nu răspunde deloc (de exemplu, cablu întrerupt), confirmarea nu sosește și intervine întrerupătorul fizic.
 \end{lista}
 
 \section{Observații și concluzii}\label{sec:concluzii}
@@ -154,19 +154,19 @@ Aplicația folosește ambele nuclee, patru task-uri create explicit, două cozi,
 \begin{lista}
     \item \textbf{Poziția nu se stabilizează complet:} căruciorul oscilează continuu în jurul lui $x = 0$ (secțiunea~\ref{sec:teste-montaj}).
     \item \textbf{Magnetul senzorului nu este fixat} și se poate roti la căderi; după fiecare rotire, unghiul trebuie recalibrat cu \texttt{c}.
-    \item Encoderul este pe axul motorului: alunecarea curelei sau pierderea de pași nu sunt detectate.
+    \item Encoderul este pe axul motorului: alunecarea curelei pe roată, a roții pe ax sau a magnetului encoderului pe ax nu sunt detectate (spre deosebire de pierderea de pași a rotorului, care modifică unghiul citit de encoder).
     \item Viteza este limitată la 0,20~m/s; viteza de proiect de 0,40~m/s nu a fost încă testată.
     \item Nu există opritoare mecanice sau senzori de capăt de cursă; protecția fizică este întrerupătorul manual.
     \item Telemetria afișează un eșantion din 20 și nu surprinde întârzierea maximă a buclei. Pentru validare se recomandă înregistrarea valorilor minime și maxime.
-    \item Recepția blocantă pe UART și deblocarea \texttt{CommandTask} prin evenimentul USB au fost introduse în \texttt{final\_4} și trebuie verificate pe montaj (T5, T12).
+    \item Recepția blocantă pe UART și deblocarea \texttt{CommandTask} prin evenimentul USB au fost introduse în \texttt{final\_4}; funcționarea opririi a fost confirmată (T5), dar rămân de verificat timpul efectiv de reacție și comportamentul în sarcină continuă (T12).
 \end{lista}
 
 \paragraph{Pașii următori.}
 \begin{pasi}
     \item Lipirea magnetului pe axul pendulului și o calibrare finală cu \texttt{c}.
     \item Verificarea alunecării curelei, cu marcaje pe ax, roată și curea.
-    \item Rularea scenariilor rămase (T3, T7, T9, T11, T12, T13) și măsurarea timpilor din secțiunea~\ref{sec:verif-timp}.
-    \item Măsurarea oscilației de poziție, cu și fără integrator, și ajustarea regulatorului de poziție.
-    \item Creșterea limitei de viteză la 0,40~m/s, cu verificarea că motorul nu pierde pași; dacă pierde, reducerea $a_{max}$ la 6~m/s$^2$.
+    \item Rularea scenariilor neexecutate (T3, T7, T9, T11, T12), completarea celor parțiale (T1, T4, T10, T13, T14) și măsurarea timpilor din secțiunea~\ref{sec:verif-timp}.
+    \item Măsurarea oscilației de poziție, cu și fără integrator (tratând mai întâi cazul $K_{i,x} = 0$ în \cod{control_task.cpp}, unde apare împărțirea \cod{thetaI_max / Ki_pos}), și ajustarea regulatorului de poziție.
+    \item Creșterea limitei de viteză la 0,40~m/s, cu verificarea că motorul urmărește comanda fără pierderi de pași; dacă apar, reducerea $a_{max}$ la 6~m/s$^2$.
     \item Opțional: opritoare mecanice la capetele șinei, înainte de vitezele mari.
 \end{pasi}

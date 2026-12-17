@@ -30,7 +30,7 @@ Convertor coborâtor LM2596 & Coborârea tensiunii. \decompletat{tensiunea de ie
 Șină liniară MGN9, 750~mm & Ghidajul căruciorului. \\ \hline
 Curea GT2 de 6~mm, roată GT2 cu 20 de dinți & Transformă rotația motorului în translație: 40~mm pe rotație. \\ \hline
 Rulment MR105-2RS, bară de aluminiu $300\times20\times2$~mm & Axul și pendulul; magnetul senzorului este fixat pe axul pendulului. \\ \hline
-Piese printate 3D & Platforma căruciorului și suporturile pendulului (figura~\ref{fig:cad}). \\ \hline
+Piese printate 3D & Platforma căruciorului și suporturile pendulului (suporturi prezentate în figura~\ref{fig:cad}). \\ \hline
 \end{longtable}
 }
 
@@ -47,36 +47,38 @@ Piese printate 3D & Platforma căruciorului și suporturile pendulului (figura~\
 \node[blk, text width=22mm] (sw)  at (-0.9,-5.6) {Întrerupător\\manual};
 \draw[arr, <->] (pc) -- node[above, lbl]{USB}node[below, lbl]{115200 baud} (mcu);
 \draw[arr, <->] (mcu) -- node[above, lbl]{I2C, 100~kHz}node[below, lbl]{A4 SDA, A5 SCL} (as);
-\draw[arr, <->] (mcu) -- node[left, lbl, align=right]{UART 38400\\D1 TX $\rightarrow$ RX\\D0 RX $\leftarrow$ TX} (drv);
+\draw[arr, <->] (mcu) -- node[left, lbl, align=right]{UART 38400\\D1 TX $\rightarrow$ RX\\D0 RX $\leftarrow$ TX\\GND -- GND UART} (drv);
 \draw[arr] (drv) -- node[above, lbl]{bobine} (mot);
 \draw[arr] (mot) -- (car);
 \draw[arr] (psu) -- (sw);
-\draw[arr] (sw.east) -| node[below, pos=0.25, lbl]{24~V} (drv.south);
+\draw[arr] (sw.east) -| node[below, pos=0.25, lbl]{24~V (\texttt{V+}, \texttt{GND})} (drv.south);
 \draw[arr, dashed] (as.south) -- node[left, lbl, align=right]{magnet pe\\axul pendulului} ++(0,-1.2);
 \end{tikzpicture}
-\caption{Schema bloc a sistemului. Alimentarea plăcii și a senzorului: \decompletat{schema de alimentare}}
+\caption{Schema bloc a sistemului. Senzorul AS5600 este alimentat din \texttt{3V3} al plăcii, iar toate masele (\texttt{GND}) sunt comune. Alimentarea plăcii și rolul convertorului LM2596: \decompletat{schema de alimentare}}
 \label{fig:schema-bloc}
 \end{figure}
 
 \paragraph{Conexiunile.}
-Tabelul~\ref{tab:conexiuni} și figura~\ref{fig:as5600-conexiuni} descriu legăturile microcontrolerului.
+Tabelul~\ref{tab:conexiuni} și figura~\ref{fig:as5600-conexiuni} descriu legăturile microcontrolerului și ale driverului. Toate masele (\texttt{GND}) din sistem sunt conectate în comun.
 
 \begin{table}[H]
 \centering
 \footnotesize
 \renewcommand{\arraystretch}{1.25}
-\caption{Conexiunile microcontrolerului.}
+\caption{Conexiunile microcontrolerului și ale driverului.}
 \label{tab:conexiuni}
-\begin{tabular}{|l|l|L{0.45\textwidth}|}
+\begin{tabular}{|l|l|L{0.42\textwidth}|}
 \hline
-\textbf{Arduino Nano ESP32} & \textbf{Conectat la} & \textbf{Observații} \\ \hline
-3V3 & AS5600 VCC & Senzorul este alimentat la 3,3~V. \\ \hline
-GND & AS5600 GND & \\ \hline
-A4 (SDA) & AS5600 SDA & I2C la 100~kHz, adresa 0x36. \\ \hline
-A5 (SCL) & AS5600 SCL & \\ \hline
-D0 (RX) & driver, ieșirea TX & UART 38400 baud, 8N1, adresa driverului 0xE0. \decompletat{eticheta pinului de pe driver} \\ \hline
-D1 (TX) & driver, intrarea RX & \decompletat{eticheta pinului de pe driver} \\ \hline
-GND & driver GND & Masă comună pentru UART. \decompletat{confirmare} \\ \hline
+\textbf{Arduino / Sursă} & \textbf{Conectat la} & \textbf{Observații} \\ \hline
+Arduino \texttt{3V3} & AS5600 \texttt{VCC} & Senzorul este alimentat la 3,3~V. \\ \hline
+Arduino \texttt{GND} & AS5600 \texttt{GND} & Masă comună. \\ \hline
+Arduino \texttt{A4} (SDA) & AS5600 \texttt{SDA} & I2C la 100~kHz, adresa 0x36. \\ \hline
+Arduino \texttt{A5} (SCL) & AS5600 \texttt{SCL} & \\ \hline
+Arduino \texttt{D0} (RX) & Driver \texttt{TX} & UART 38400 baud, 8N1, adresa driverului 0xE0. \\ \hline
+Arduino \texttt{D1} (TX) & Driver \texttt{RX} & Linie de date de la microcontroler la driver. \\ \hline
+Arduino \texttt{GND} & Driver \texttt{GND UART} & Masă comună pentru comunicația UART. \\ \hline
+Sursă 24~V (+) & Driver \texttt{V+} & Alimentare de 24~V pentru driver și motor. \\ \hline
+Sursă 24~V (\texttt{GND}) & Driver \texttt{GND} & Masă de alimentare; comună cu \texttt{GND} Arduino și \texttt{GND UART}. \\ \hline
 \end{tabular}
 \end{table}
 
@@ -87,15 +89,15 @@ GND & driver GND & Masă comună pentru UART. \decompletat{confirmare} \\ \hline
 \label{fig:as5600-conexiuni}
 \end{figure}
 
-\paragraph{Alimentarea și oprirea de urgență.}\label{sec:alimentare}
-Sursa de 24~V alimentează driverul și motorul printr-un întrerupător manual. \decompletat{poziția întrerupătorului, tensiunea LM2596 și ce alimentează, alimentarea plăcii Arduino} Montajul nu are opritoare mecanice sau senzori de capăt de cursă. Întrerupătorul este oprirea de urgență fizică: funcționează și dacă microcontrolerul sau comunicația se blochează. Se folosește la oprirea de urgență, la resetarea driverului și la încărcarea unui program nou, ca motorul să nu primească comenzi necontrolate cât timp placa se resetează. Când driverul nu are alimentare, programul trece în LOCKED și repetă comanda de oprire; la revenirea alimentării, programul dezactivează bobinele și așteaptă comanda \texttt{z} (secvența S3).
+\phantomsection\paragraph{Alimentarea și oprirea de urgență.}\label{sec:alimentare}
+Sursa de 24~V alimentează driverul și motorul (pinii \texttt{V+} și \texttt{GND} ai driverului) printr-un întrerupător manual; toate masele (\texttt{GND}) din montaj (sursa de 24~V, \texttt{GND} și \texttt{GND UART} ale driverului, placa Arduino și senzorul AS5600) sunt comune. \decompletat{poziția întrerupătorului, tensiunea LM2596 și ce alimentează, alimentarea plăcii Arduino} Montajul nu are opritoare mecanice sau senzori de capăt de cursă. Întrerupătorul este oprirea de urgență fizică: funcționează și dacă microcontrolerul sau comunicația se blochează. Se folosește la oprirea de urgență, la resetarea driverului și la încărcarea unui program nou, ca motorul să nu primească comenzi necontrolate cât timp placa se resetează. Când driverul nu are alimentare, programul trece în LOCKED și repetă comanda de oprire; la revenirea alimentării, programul dezactivează bobinele și așteaptă comanda \texttt{z} (secvența S3).
 
 Primul driver a fost distrus de un scurtcircuit: pinii către bobinele motorului au atins carcasa metalică. La montarea celui nou s-au folosit distanțiere izolatoare, s-a verificat spațiul dintre pini și carcasă și s-a verificat montajul cu multimetrul înainte de alimentare.
 
 \paragraph{Setările driverului.}
-Driverul se configurează din meniul propriu. Valorile trebuie să corespundă constantelor din program (anexa~\ref{app:cod}): mod de lucru CR\_UART \decompletat{confirmare}, subdivizarea pasului 16, 38400 baud, adresa 0xE0, curentul motorului \decompletat{valoare}. Dacă se schimbă subdivizarea în driver, se schimbă și conversia vitezei în program.
+Driverul se configurează din meniul propriu. Valorile trebuie să corespundă constantelor din program (anexa~\ref{app:cod}): mod de lucru \texttt{CR\_UART} \decompletat{confirmare din meniul driverului}, tip motor $1{,}8^\circ$ (200 de pași/rotație), subdivizarea pasului 16, 38400 baud, adresa 0xE0, curentul motorului \decompletat{valoare}. Dacă se schimbă subdivizarea în driver, se schimbă și conversia vitezei în program.
 
-\paragraph{Senzorul de unghi și magnetul.}\label{sec:senzor}
+\phantomsection\paragraph{Senzorul de unghi și magnetul.}\label{sec:senzor}
 AS5600 măsoară unghiul absolut al unui magnet diametral, cu 4096 de valori pe rotație ($0{,}088^\circ$ pe unitate). \decompletat{tipul și dimensiunile magnetului, distanța față de senzor} La primele teste, senzorul a semnalat câmp magnetic prea slab; după ajustarea montajului, magnetul a fost detectat corect, inclusiv în timpul rotației. Programul verifică la fiecare citire biții de stare ai magnetului; o citire cu magnetul în afara domeniului este invalidă. Valoarea citită pentru verticala superioară (offsetul) se scade din fiecare citire, iar rezultatul se aduce în $[-2048, 2047]$ și se transformă în radiani.
 
 \paragraph{Calibrarea unghiului.}
@@ -108,11 +110,11 @@ De aceea, calibrarea se face acum direct la verticala superioară, cu comanda \t
 
 \subsection{Nucleul de timp real și planificarea}
 
-Aplicația folosește FreeRTOS din ESP-IDF, inclus în pachetul Arduino ESP32 2.0.18~\cite{espidf}. Este varianta pentru două nuclee:
+Aplicația folosește FreeRTOS din ESP-IDF, inclus în pachetul Arduino ESP32 2.0.18-arduino.5~\cite{espidf}. Este varianta pentru două nuclee:
 \begin{lista}
     \item \textbf{Planificarea} este preemptivă, cu priorități fixe. Pe fiecare nucleu rulează task-ul pregătit cu prioritatea cea mai mare dintre cele care au voie să ruleze acolo. La priorități egale, task-urile își împart timpul la fiecare tick.
     \item \textbf{Fixarea pe nucleu:} toate task-urile aplicației sunt create cu \cod{xTaskCreatePinnedToCore} și nu migrează. Nucleul 1 rulează bucla de control, iar nucleul 0 comunicațiile (secțiunea~\ref{sec:Structura}).
-    \item \textbf{Tick-ul} sistemului este de 1~ms (\cod{CONFIG_FREERTOS_HZ} = 1000). Perioadele de 5 și 20~ms sunt multipli întregi de tick; programul verifică acest lucru la pornire. Momentele de timp și duratele se măsoară în microsecunde cu \cod{esp_timer_get_time()}.
+    \item \textbf{Tick-ul} sistemului este de 1~ms (\cod{CONFIG_FREERTOS_HZ} = 1000). Perioadele de 5 și 20~ms sunt multipli întregi de tick; la pornire, programul verifică explicit acest lucru pentru \cod{Ts_angle_ms} (5~ms). Momentele de timp și duratele se măsoară în microsecunde cu \cod{esp_timer_get_time()}.
 \end{lista}
 
 \subsection{Tratarea întreruperilor}
@@ -121,7 +123,7 @@ Aplicația nu definește rutine proprii de tratare a întreruperilor. Periferice
 \begin{lista}
     \item \textbf{UART (driverul motorului):} rutina de întrerupere a driverului UART pune octeții primiți într-un buffer circular. \texttt{MotorTask} așteaptă blocat răspunsul (cu \cod{Serial0.readBytes}, timeout 10~ms) și este deblocat când octeții sosesc.
     \item \textbf{USB (comenzile):} biblioteca USB primește datele și generează evenimentul de recepție. Funcția \cod{onUsbReceive}, apelată de task-ul de evenimente, nu de o rutină de întrerupere, dă semaforul \cod{commandSemaphore}, iar \texttt{CommandTask} se deblochează.
-    \item \textbf{I2C (senzorul):} \texttt{ControlTask} așteaptă blocat sfârșitul tranzacției, cu timeout de 2~ms.
+    \item \textbf{I2C (senzorul):} \texttt{ControlTask} așteaptă blocat sfârșitul tranzacției, cu timeout de 2~ms per operație I2C (pe un ciclu se citesc două registre: unghiul brut și starea magnetului).
     \item \textbf{Tick-ul:} întreruperea de tick deblochează task-urile periodice la momentele programate.
 \end{lista}
 
@@ -138,10 +140,10 @@ Aplicația nu definește rutine proprii de tratare a întreruperilor. Periferice
 \textbf{Constrângere} & \textbf{Valoare} & \textbf{Tip} & \textbf{Efectul ratării} \\ \hline
 \endhead
 Perioada buclei de unghi, \texttt{ControlTask} (C1) & 5~ms & firm & Comanda unui ciclu întârziat este calculată pe date vechi. Ratările izolate sunt tolerate și numărate; ratările repetate destabilizează pendulul. \\ \hline
-Perioada buclei de poziție și a comunicației cu driverul, \texttt{MotorTask} (C1) & 20~ms & firm & Poziția și comanda motorului întârzie; o comandă care ajunge după 20~ms este aruncată (C7). \\ \hline
+Perioada comunicației cu driverul, \texttt{MotorTask} (C1), și a regulatorului de poziție (în \texttt{ControlTask}) & 20~ms & firm & Poziția și comanda motorului întârzie; o comandă care ajunge după 20~ms este respinsă și, în ARMED, duce sistemul în LOCKED (C7). \\ \hline
 Oprirea înainte de capătul cursei (C2) & $d_{stop}$, cu $t_{lat} = 40$~ms & hard & Căruciorul lovește capătul șinei. \\ \hline
 Oprirea la depășirea $\theta_{max}$ (C3) & ciclul de 5~ms în care se detectează & hard & Căruciorul urmărește un pendul căzut și fuge spre capăt. \\ \hline
-Vechimea datelor (C7) & comandă 20~ms, poziție 40~ms & firm & Datele mai vechi sunt invalide și duc la oprire. \\ \hline
+Vechimea datelor (C7) & comandă 20~ms, poziție 40~ms & firm & Datele mai vechi sunt invalidate și, în ARMED, duc la oprire. \\ \hline
 Reacția la comanda \texttt{s} (C8) & 50~ms & hard & Oprirea cerută de utilizator întârzie; protecțiile automate și întrerupătorul rămân active. \\ \hline
 Afișarea datelor (C5) & 100~ms & soft & Afișare întârziată sau eșantion pierdut, fără efect asupra reglării. \\ \hline
 \end{longtable}
@@ -203,7 +205,7 @@ Prioritățile se compară numai între task-urile de pe același nucleu. Pe nuc
 \endhead
 Datele motorului \cod{motorData}: poziție, viteză, validitate, momentul măsurării & scrise de \texttt{MotorTask}, citite de \texttt{ControlTask} & Mutex \cod{positionMutex}. Secțiunea critică doar copiază structura. \texttt{ControlTask} încearcă mutex-ul cu timeout 0 și, dacă e ocupat, păstrează copia anterioară. \\ \hline
 Starea aplicației \cod{testState} & toate task-urile & Variabilă atomică; tranzițiile condiționate prin comparare și înlocuire atomică. \\ \hline
-Confirmările driverului (\cod{stopAcknowledged}, \cod{disableAcknowledged}, \cod{driverReady}), treapta de viteză aplicată, cererea \cod{zeroRequest} & \texttt{MotorTask}, \texttt{ControlTask}, \texttt{CommandTask} & Variabile atomice, citite și scrise indivizibil între nuclee. \\ \hline
+Confirmările driverului (\cod{stopAcknowledged}, \cod{disableAcknowledged}, \cod{driverReady}), treapta de viteză aplicată (\cod{appliedStep}), cererea \cod{zeroRequest} & \texttt{MotorTask}, \texttt{ControlTask}, \texttt{CommandTask} & Variabile atomice, citite și scrise indivizibil între nuclee. \\ \hline
 Offsetul unghiului \cod{activeAngleOffset} și ultima citire brută \cod{latestRawAngle} & offsetul: scris de \texttt{CommandTask}, citit de \texttt{ControlTask}; citirea brută: invers & Variabile atomice. \texttt{ControlTask} citește offsetul la fiecare ciclu, fără blocare. \texttt{CommandTask} refuză calibrarea în ARM\_REQUEST și ARMED; armarea trece tot prin \texttt{CommandTask}, deci starea nu se poate schimba între verificare și scriere. \\ \hline
 Memoria flash nevolatilă (NVS), cheia \cod{offset} & scrisă de \texttt{CommandTask}; citită de \cod{initSystem}, înainte de crearea task-urilor & Proprietar unic la scriere. Citirea are loc înainte să existe alte task-uri. \\ \hline
 Comanda de viteză & \texttt{ControlTask} $\rightarrow$ \texttt{MotorTask} & Coadă \cod{motorQueue} cu un element (copie, fără memorie partajată). \\ \hline
@@ -253,7 +255,7 @@ Figura~\ref{fig:arhitectura} arată fluxul de date dintre task-uri. Figura~\ref{
 \draw[arr] ($(cs.west)+(-0.8,0)$) -- node[above, lbl]{USB} (cs.west);
 \draw[arr] (cmd.south) -- (cmd.south |- atom.north);
 \end{tikzpicture}
-\caption{Interacțiunea task-urilor: distribuția pe nuclee și mecanismele de comunicare.}
+\caption{Interacțiunea task-urilor: distribuția pe nuclee și mecanismele de comunicare. Toate task-urile accesează blocul de variabile atomice (pentru claritate este desenată doar legătura de la \texttt{CommandTask}).}
 \label{fig:arhitectura}
 \end{figure}
 
@@ -281,7 +283,7 @@ Figura~\ref{fig:arhitectura} arată fluxul de date dintre task-uri. Figura~\ref{
 \rspr{12}{9}{-8.6}{confirmare}
 \draw[decorate, decoration={brace, amplitude=4pt}, thick, draw=em] (12.9,-4.8) -- node[right=4pt, lbl, text=em]{$\le$ 20~ms\\+ 1,6~ms} (12.9,-6.9);
 \end{tikzpicture}
-\caption{Diagrama de secvență pentru un ciclu de reglare urmat de oprirea manuală. Comanda $v_{ref}$ se trimite la fiecare 5~ms, iar tranzacțiile cu driverul au loc la fiecare 20~ms. Liniile întrerupte sunt răspunsurile driverului; starea este o variabilă atomică, citită de ambele task-uri.}
+\caption{Diagrama de secvență pentru un ciclu de reglare urmat de oprirea manuală. Comanda $v_{ref}$ se trimite la fiecare 5~ms, iar tranzacțiile cu driverul au loc la fiecare 20~ms. Liniile întrerupte sunt răspunsurile driverului; starea este o variabilă atomică, citită de ambele task-uri. Intervalul indicat ($\le 20$~ms + 1,6~ms) nu include latența USB, timpul de răspuns al driverului și eventualele timeout-uri UART.}
 \label{fig:secventa}
 \end{figure}
 
@@ -349,7 +351,7 @@ C3, E1 & \texttt{ControlTask} compară $|\theta|$ cu $\theta_{max}$ la fiecare c
 C4, E3 & Mutex-ul \cod{positionMutex} cu copierea întregii structuri; cozile copiază datele, deci nu există memorie comună pentru comandă și afișare. \\ \hline
 C5, E7 & Coada \cod{telemetryQueue} cu suprascriere; \texttt{TelemetryTask} are prioritatea cea mai mică și nu deține nicio resursă cerută de control. \\ \hline
 C6, E5 & Starea LOCKED este memorată în \cod{testState}; ieșirea din LOCKED este posibilă numai prin \texttt{h} sau \texttt{z}, iar armarea numai prin \texttt{a}. \\ \hline
-C6, C8, E6 & Tranzițiile ARM\_REQUEST $\rightarrow$ ARMED, HOME\_REQUEST $\rightarrow$ HOMING și HOMING $\rightarrow$ WAIT\_ARM se fac prin comparare și înlocuire atomică: dacă între timp s-a scris LOCKED, tranziția eșuează. \\ \hline
+C6, C8, E6 & Tranzițiile ARM\_REQUEST $\rightarrow$ ARMED, HOME\_REQUEST $\rightarrow$ HOMING, HOMING $\rightarrow$ WAIT\_ARM, precum și tranzițiile inițiate de \texttt{a}, \texttt{h} și \texttt{z}, se fac prin comparare și înlocuire atomică: dacă între timp s-a scris LOCKED, tranziția eșuează. \\ \hline
 C7, E4 & Comanda poartă momentul generării; \texttt{MotorTask} o respinge dacă e mai veche de 20~ms. Datele motorului poartă momentul măsurării; \texttt{ControlTask} le invalidează după 40~ms. \\ \hline
 C7, E8 & \texttt{MotorTask} este proprietarul unic al liniei seriale; răspunsurile sunt verificate (lungime, adresă, sumă de control). \\ \hline
 C8 & \texttt{CommandTask} este deblocat imediat de evenimentul USB și are prioritate peste afișare; \texttt{MotorTask} verifică starea la începutul fiecărui ciclu de 20~ms. \\ \hline
@@ -361,7 +363,7 @@ C1, C8, E9 & Nicio așteptare nu este activă: fiecare task așteaptă blocat î
 
 \begin{lista}
     \item \textbf{Coadă cu un element și suprascriere, nu o coadă FIFO mai lungă.} Pentru comandă și afișare contează numai valoarea cea mai recentă. O coadă mai lungă ar livra valori vechi, iar producătorul ar trebui să aștepte când coada este plină.
-    \item \textbf{Mutex încercat fără așteptare, nu blocant.} \texttt{ControlTask} nu are voie să aștepte: o copie cu cel mult 5~ms mai veche este preferabilă unei întârzieri variabile a buclei de unghi. Am folosit un mutex, nu un semafor binar, pentru că mutex-ul are moștenirea priorității. O secțiune critică cu dezactivarea întreruperilor ar fi blocat ambele nuclee, inutil, pentru o copie de structură.
+    \item \textbf{Mutex încercat fără așteptare, nu blocant.} \texttt{ControlTask} nu are voie să aștepte: o copie cu cel mult 5~ms mai veche este preferabilă unei întârzieri variabile a buclei de unghi. Am folosit un mutex, nu un semafor binar, pentru că mutex-ul are moștenirea priorității. O secțiune critică cu dezactivarea întreruperilor ar fi dezactivat întreruperile pe nucleul curent și ar fi introdus așteptare activă (spinlock) între nuclee pentru o simplă copie de structură.
     \item \textbf{Variabile atomice pentru stare, nu mutex sau coadă.} Starea este un singur număr întreg. Operația de comparare și înlocuire rezolvă cursa E6 fără blocare și fără un task suplimentar care să gestioneze stările.
     \item \textbf{Semafor binar pentru comenzi, nu interogare periodică.} Semaforul deblochează \texttt{CommandTask} numai când sosesc date. Interogarea la intervale fixe ar fi fost așteptare activă și ar fi adăugat până la o perioadă de întârziere. O notificare directă a task-ului ar fi fost echivalentă.
     \item \textbf{Recepție UART blocantă, nu buclă de citire.} \cod{Serial0.readBytes} blochează \texttt{MotorTask} în driverul UART până sosesc octeții sau expiră timeout-ul. Pe durata a 3--10~ms, nucleul 0 rămâne liber pentru \texttt{CommandTask} și \texttt{TelemetryTask}. O rutină proprie de întrerupere nu era necesară: driverul UART are deja una.
@@ -407,9 +409,9 @@ Tabelul~\ref{tab:asteptari} enumeră toate punctele în care un task așteaptă 
 \hline
 \textbf{Task} & \textbf{Ce așteaptă} & \textbf{Mecanism} \\ \hline
 \texttt{ControlTask} & următoarea perioadă & \cod{xTaskDelayUntil} \\ \hline
-\texttt{ControlTask} & sfârșitul tranzacției I2C & driverul I2C al ESP-IDF, blocant, timeout 2~ms \\ \hline
+\texttt{ControlTask} & sfârșitul tranzacției I2C & driverul I2C al ESP-IDF, blocant, timeout 2~ms per operație \\ \hline
 \texttt{MotorTask} & următoarea perioadă & \cod{xTaskDelayUntil} \\ \hline
-\texttt{MotorTask} & răspunsul driverului & \cod{Serial0.readBytes}: așteptare blocantă în driverul UART, timeout 10~ms \\ \hline
+\texttt{MotorTask} & răspunsul driverului & \cod{Serial0.flush()} (sfârșit transmisie) și \cod{Serial0.readBytes}: așteptare blocantă în driverul UART, timeout 10~ms \\ \hline
 \texttt{MotorTask} & mutex-ul datelor motorului & \cod{xSemaphoreTake(positionMutex, portMAX_DELAY)} \\ \hline
 \texttt{CommandTask} & o tastă & \cod{xSemaphoreTake(commandSemaphore, portMAX_DELAY)} \\ \hline
 \texttt{TelemetryTask} & date de afișat & \cod{xQueueReceive(telemetryQueue, ..., portMAX_DELAY)} \\ \hline
@@ -420,14 +422,14 @@ inițializarea & pornirea legăturii USB (1,5~s) & \cod{vTaskDelay} \\ \hline
 
 \subsection{Organigramele task-urilor}\label{sec:organigrame}
 
-Figurile~\ref{fig:org-control}--\ref{fig:org-mici} prezintă organigramele task-urilor. Blocurile cu contur verde gros sunt punctele în care task-ul se blochează.
+Figurile~\ref{fig:org-control}--\ref{fig:org-mici} prezintă organigramele task-urilor. Blocurile cu contur verde gros sunt punctele principale în care task-ul se blochează.
 
 \begin{figure}[p]
 \centering
 \begin{tikzpicture}[node distance=3.2mm]
 \node[fterm] (s) {Start \texttt{ControlTask}};
 \node[fproc, below=of s] (i) {Inițializează momentul de activare};
-\node[fproc, below=of i] (r) {Citește unghiul de la AS5600\\(I2C, timeout 2~ms)};
+\node[fwait, below=of i] (r) {Citește unghiul și starea AS5600\\(I2C, timeout 2~ms/operație)};
 \node[fdec, below=of r] (v) {Citire validă?};
 \node[fproc, right=9mm of v, text width=36mm] (inv) {Resetează filtrul;\\unghi invalid $\Rightarrow$ fără reglare};
 \node[fproc, below=of v] (t) {Calculează $\theta$ (offset citit atomic)\\și $\omega_f$; publică citirea brută};
@@ -481,7 +483,7 @@ Figurile~\ref{fig:org-control}--\ref{fig:org-mici} prezintă organigramele task-
 \node[fproc, below=of rd] (xv) {Calculează $x$ și $v$;\\preia comanda din coadă\\(fără așteptare)};
 \node[fdec, below=of xv] (ar) {Stare ARMED?};
 \node[fdec, right=9mm of ar, text width=24mm] (ok) {Comandă recentă,\\poziție sigură?};
-\node[fproc, right=6mm of ok, text width=27mm] (run) {Activează bobinele\\(o dată); trimite\\viteza dacă\\s-a schimbat};
+\node[fproc, right=6mm of ok, text width=27mm] (run) {Dacă treapta $\ne 0$:\\activează bobinele\\(o dată), trimite\\viteza; altfel STOP};
 \node[fproc, below=of ok, text width=15mm] (lo) {LOCKED};
 \node[fproc, below=of ar] (hm) {HOME\_REQUEST / HOMING:\\deplasare spre $x = 0$ cu verificări};
 \node[fproc, below=of hm] (sp) {Altfel: STOP până la confirmare;\\în LOCKED, dezactivează bobinele};
@@ -547,8 +549,8 @@ Figurile~\ref{fig:org-control}--\ref{fig:org-mici} prezintă organigramele task-
 \draw[farr] (w) -- (p);
 \draw[farr] (p.south) -- ++(0,-0.3) -- ++(-2.9,0) |- (w.west);
 \node[fterm, below=10mm of p] (su) {\cod{setup()} (\texttt{loopTask})};
-\node[fproc, below=of su] (in) {USB, I2C, UART; offsetul din NVS;\\verifică perioada; cozi, mutex,\\semafoare};
-\node[fproc, below=of in] (tk) {Task-uri: motor, control,\\telemetrie, comenzi (ultimul)};
+\node[fproc, below=of su] (in) {USB, I2C, UART; offsetul din NVS;\\verifică \cod{Ts_angle_ms}; cozi, mutex,\\semafor pornire};
+\node[fproc, below=of in] (tk) {Task-uri: motor, control, telemetrie;\\apoi \cod{commandSemaphore}, USB RX\\și \texttt{CommandTask} (ultimul)};
 \node[fdec, below=of tk] (ok) {Totul creat?};
 \node[fproc, right=5mm of ok, text width=16mm] (er) {Mesaj;\\nearmat};
 \node[fwait, below=of ok] (lp) {\cod{loop()}:\\\cod{vTaskDelay(portMAX_DELAY)}};
@@ -571,15 +573,15 @@ Figurile~\ref{fig:org-control}--\ref{fig:org-mici} prezintă organigramele task-
     \item \textbf{Variabilele atomice} sunt de tip \cod{std::atomic<int>} și \cod{std::atomic<bool>}. Pe ESP32-S3, operațiile pe 32 de biți sunt fără blocare. \cod{compare_exchange_strong} scrie starea nouă numai dacă starea curentă este cea așteptată.
     \item \textbf{Funcția \cod{loop()}} conține doar \cod{vTaskDelay(portMAX_DELAY)}. Task-ul Arduino rămâne blocat și nu consumă timp de procesor; nu este șters.
     \item \textbf{Linia serială cu driverul} este \cod{Serial0} pe pinii D0/D1, iar \cod{Serial} este portul USB al plăcii. Timeout-ul de 10~ms pentru \cod{readBytes} se setează cu \cod{Serial0.setTimeout}.
-    \item \textbf{Evenimentul de recepție USB} se înregistrează în \cod{initSystem} cu funcția \cod{Serial.onEvent}, pentru evenimentul \cod{ARDUINO_USB_CDC_RX_EVENT}. Funcția \cod{onUsbReceive} rulează în task-ul de evenimente al bibliotecii, deci folosește \cod{xSemaphoreGive}, nu varianta pentru întreruperi.
+    \item \textbf{Evenimentul de recepție USB} se înregistrează în \cod{initSystem} cu funcția \cod{Serial.onEvent}, pentru evenimentul \cod{ARDUINO_USB_CDC_RX_EVENT} (modul USB-OTG/TinyUSB, implicit pe Arduino Nano ESP32). Funcția \cod{onUsbReceive} rulează în task-ul de evenimente al bibliotecii, deci folosește \cod{xSemaphoreGive}, nu varianta pentru întreruperi.
     \item \textbf{Poziția encoderului} se acumulează pe 64 de biți (rotații complete și poziție în rotație), ca să nu apară depășiri.
     \item \textbf{Calculele} se fac în virgulă mobilă simplă (\cod{float}), pe care ESP32-S3 o execută în hardware.
-    \item \textbf{Scrierea în memoria flash} (comanda \texttt{c}) suspendă pentru câteva milisecunde accesul la flash al ambelor nuclee, deci poate întârzia un ciclu al \texttt{ControlTask} (contorul de depășiri crește cu 1). Calibrarea este permisă numai când reglarea este oprită, deci întârzierea nu afectează pendulul.
+    \item \textbf{Scrierea în memoria flash} (comenzile \texttt{c} și \texttt{r}) suspendă pentru câteva milisecunde accesul la flash al ambelor nuclee, deci poate întârzia un ciclu al \texttt{ControlTask} (contorul de depășiri crește cu 1). Ambele comenzi sunt permise numai în afara stărilor \texttt{ARM\_REQUEST} și \texttt{ARMED} (deci cu reglarea oprită), astfel că întârzierea nu afectează pendulul.
 \end{lista}
 
 \section{Implementarea soluției}\label{sec:implementare}
 
-Codul complet, constantele și protocolul cu driverul sunt în anexa~\ref{app:cod}. Programul \texttt{final\_4} este împărțit în module, câte un fișier pentru fiecare task și pentru fiecare periferic (tabelul~\ref{tab:module}): parametrii în \cod{config.h}, structurile și obiectele FreeRTOS în \cod{shared.h}/\cod{shared.cpp}, apoi senzorul, driverul, protecțiile, cele patru task-uri și inițializarea. Fișierul \cod{final\_4.ino} conține doar \cod{setup()} și \cod{loop()}. Inițial, programul era un singur fișier de aproximativ 2250 de linii, greu de citit și de depanat. Fragmentele de mai jos arată punctele în care se aplică mecanismele din secțiunea~\ref{sec:Mecanisme}.
+Codul complet, constantele și protocolul cu driverul sunt în anexa~\ref{app:cod}. Programul \texttt{final\_4} este împărțit în module, câte un fișier pentru fiecare task și pentru fiecare periferic (tabelul~\ref{tab:module}): parametrii în \cod{config.h}, structurile și obiectele FreeRTOS în \cod{shared.h}/\cod{shared.cpp}, apoi senzorul, driverul, protecțiile, cele patru task-uri și inițializarea. Fișierul \cod{final\_4.ino} conține doar \cod{setup()} și \cod{loop()}. Inițial, programul era un singur fișier de aproximativ 2250 de linii, greu de citit și de depanat. Fragmentele simplificate de mai jos arată punctele în care se aplică mecanismele din secțiunea~\ref{sec:Mecanisme}.
 
 \paragraph{Preluarea datelor motorului în \texttt{ControlTask} (C4, E3).}
 Mutex-ul este încercat fără așteptare. Dacă este ocupat, rămâne copia din ciclul anterior; vechimea ei se verifică separat.
@@ -710,7 +712,7 @@ void loop() {
     \item \textbf{Driver alimentat după placă.} La încărcarea programului cu întrerupătorul motorului oprit, driverul nu era marcat niciodată ca inițializat. Acum, prima oprire confirmată îl marchează ca inițializat, fără reset.
     \item \textbf{Așteptare activă.} Variantele anterioare așteptau răspunsul driverului într-o buclă de citire și verificau tastele la fiecare 10~ms. Ambele au fost înlocuite cu așteptări blocante (tabelul~\ref{tab:asteptari}).
     \item \textbf{Offsetul unghiului instabil.} Magnetul senzorului s-a rotit de mai multe ori pe ax, iar verticala superioară nu era exact la $180^\circ$ de cea inferioară. Calibrarea se face acum la verticala superioară, cu comanda \texttt{c}, și se păstrează în memoria flash (secțiunea~\ref{sec:senzor}).
-    \item \textbf{Căruciorul se oprea departe de mijloc.} Cu o eroare de calibrare de $1$--$2^\circ$, regulatorul PD de poziție ținea căruciorul la 20--40~cm de mijloc sau îl ducea la capăt. A fost adăugată o componentă integrală, cu limitare (secțiunea~\ref{sec:model}).
+    \item \textbf{Căruciorul se oprea departe de mijloc.} Cu o eroare de calibrare de $1$--$2^\circ$, regulatorul PD de poziție ținea căruciorul la circa 20--46~cm de mijloc (20,4~cm/grad pentru $K_{p,x} = 0{,}08551$, respectiv 23,1~cm/grad pentru $K_{p,x} = 0{,}07551$) sau îl ducea la capăt. A fost adăugată o componentă integrală, cu limitare (secțiunea~\ref{sec:model}).
     \item \textbf{Viteza de test prea mică pentru echilibrare.} La 0,05~m/s căruciorul nu putea recupera pendulul. Limita a fost crescută în etape, până la 0,20~m/s.
     \item \textbf{Modificarea amplificărilor pe montaj.} $K_{p,\theta}$ a fost mărit la 50,17, apoi redus la 40,17; $K_{p,x}$ și $K_{d,x}$ au fost reduse cu 0,01. \decompletat{motivele}
     \item \textbf{Program greu de urmărit.} Fișierul unic de aproximativ 2250 de linii a fost împărțit în module. Cu această ocazie au fost eliminate mesajele de diagnostic pentru salturile encoderului (afișate din \texttt{MotorTask}, îl puteau întârzia) și codul nefolosit, iar \texttt{MotorTask} a primit propriul contor de depășiri.

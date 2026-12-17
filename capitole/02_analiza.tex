@@ -164,16 +164,17 @@ Comportamentul aplicației este descris de o mașină de stări comună tuturor 
 \textbf{Tranziție} & \textbf{Făcută de} & \textbf{Condiție} \\ \hline
 \endhead
 WAIT\_ARM $\rightarrow$ ARM\_REQUEST & \texttt{CommandTask} & tasta \texttt{a} \\ \hline
-ARM\_REQUEST $\rightarrow$ ARMED & \texttt{ControlTask} & driver oprit confirmat, date motor valide și recente, magnet citit corect, $|\theta| \le 10^\circ$, poziție sigură \\ \hline
+ARM\_REQUEST $\rightarrow$ ARMED & \texttt{ControlTask} & driver inițializat (\cod{driverReady}, oprire confirmată), motor pregătit (\cod{motorReady}), date motor valide (poziție și viteză) și recente ($\le 40$~ms), magnet citit corect, $|\theta| \le 10^\circ$, poziție sigură (ec.~\ref{eq:blocare}) \\ \hline
 ARM\_REQUEST $\rightarrow$ LOCKED & \texttt{ControlTask} & oricare dintre condițiile de mai sus nu este îndeplinită \\ \hline
-ARMED $\rightarrow$ LOCKED & \texttt{ControlTask} & $|\theta| > \theta_{max}$, citire invalidă, date motor vechi, poziție nesigură (ec.~\ref{eq:blocare}) \\ \hline
-ARMED $\rightarrow$ LOCKED & \texttt{MotorTask} & comandă mai veche de 20~ms, eroare de comunicație, poziție nesigură \\ \hline
+ARMED $\rightarrow$ LOCKED & \texttt{ControlTask} & $|\theta| > \theta_{max}$, citire unghi invalidă, date motor invalide sau vechi ($> 40$~ms), poziție nesigură (ec.~\ref{eq:blocare}) \\ \hline
+ARMED $\rightarrow$ LOCKED & \texttt{MotorTask} & comandă lipsă, nepermisă, non-finită sau mai veche de 20~ms (inclusiv după activarea bobinelor), poziție/viteză invalidă, poziție nesigură (ec.~\ref{eq:blocare}), eroare de comunicație UART \\ \hline
+WAIT\_ARM $\rightarrow$ LOCKED & \texttt{MotorTask} & eșec la comanda STOP (de exemplu, driver nealimentat la pornire) \\ \hline
 orice stare $\rightarrow$ LOCKED & \texttt{CommandTask} & tasta \texttt{s} \\ \hline
 LOCKED $\rightarrow$ HOME\_REQUEST & \texttt{CommandTask} & tasta \texttt{h} \\ \hline
-HOME\_REQUEST $\rightarrow$ HOMING & \texttt{MotorTask} & oprire confirmată, poziție validă cu $|x| \le 0{,}22$~m, bobinele activate cu succes (altfel LOCKED) \\ \hline
+HOME\_REQUEST $\rightarrow$ HOMING & \texttt{MotorTask} & oprire confirmată, poziție validă cu $|x| \le x_{half} = 0{,}26$~m, bobinele activate cu succes (altfel LOCKED) \\ \hline
 HOMING $\rightarrow$ WAIT\_ARM & \texttt{MotorTask} & $|x| \le 1$~mm și oprire confirmată \\ \hline
-HOMING $\rightarrow$ LOCKED & \texttt{MotorTask} & citire invalidă, $|x| > 0{,}22$~m, îndepărtare de origine cu peste 5~mm, durată peste 30~s, eroare de comunicație \\ \hline
-WAIT\_ARM/LOCKED $\rightarrow$ WAIT\_ARM & \texttt{MotorTask} & tasta \texttt{z} (cerere preluată de \texttt{MotorTask}) și oprire confirmată; poziția curentă devine origine \\ \hline
+HOMING $\rightarrow$ LOCKED & \texttt{MotorTask} & citire invalidă, $|x| > x_{half} = 0{,}26$~m, îndepărtare cu peste 5~mm față de $|x|$ de la pornirea revenirii, durată peste 30~s, eroare de comunicație \\ \hline
+WAIT\_ARM/LOCKED $\rightarrow$ WAIT\_ARM & \texttt{MotorTask} & tasta \texttt{z} (cerere preluată de \texttt{MotorTask}) și oprire confirmată; următoarea citire validă devine origine \\ \hline
 \end{longtable}
 }
 
@@ -192,8 +193,8 @@ Tranzițiile care pornesc dintr-o stare anume se fac prin comparare și înlocui
 \texttt{a} & WAIT\_ARM & Armează reglarea, dacă sunt îndeplinite condițiile din tabelul~\ref{tab:tranzitii}; altfel sistemul trece în LOCKED. \\ \hline
 \texttt{s} & orice stare & Oprire: comanda de oprire se repetă până la confirmarea driverului, apoi bobinele motorului sunt dezactivate, iar căruciorul se poate mișca liber cu mâna. \\ \hline
 \texttt{h} & LOCKED & Readuce căruciorul la $x = 0$ cu 12,5~mm/s și se oprește la mai puțin de 1~mm. Unghiul pendulului nu contează. \\ \hline
-\texttt{z} & WAIT\_ARM sau LOCKED, cu oprirea confirmată & Poziția curentă a căruciorului devine noua origine; aplicația trece în WAIT\_ARM. Se folosește cu căruciorul adus manual la mijlocul șinei. \\ \hline
-\texttt{c} & orice stare în afară de ARM\_REQUEST și ARMED & Calibrarea unghiului: pendulul este ținut vertical (verificat cu o nivelă), iar citirea brută curentă devine offsetul, deci $\theta = 0$. Offsetul se salvează în memoria flash și se păstrează după reset. \\ \hline
+\texttt{z} & WAIT\_ARM sau LOCKED, cu oprirea confirmată & Poziția curentă a căruciorului devine noua origine (la următoarea citire validă); aplicația trece în WAIT\_ARM fără a trimite comanda de dezactivare a bobinelor. Se folosește cu căruciorul adus manual la mijlocul șinei. \\ \hline
+\texttt{c} & orice stare în afară de ARM\_REQUEST și ARMED & Calibrarea unghiului (necesită o citire AS5600 disponibilă, \cod{latestRawAngle >= 0}): pendulul este ținut vertical (verificat cu o nivelă), iar citirea brută curentă devine offsetul, deci $\theta = 0$. Offsetul se salvează în memoria flash și se păstrează după reset. \\ \hline
 \texttt{r} & ca la \texttt{c} & Șterge calibrarea salvată; se revine la offsetul din \cod{config.h}. \\ \hline
 \end{tabular}
 \end{table}
@@ -217,13 +218,13 @@ Tranzițiile care pornesc dintr-o stare anume se fac prin comparare și înlocui
     \item Utilizatorul trimite \texttt{h}. \texttt{MotorTask} activează bobinele, trece în HOMING și deplasează lent căruciorul spre $x = 0$.
     \item La $|x| \le 1$~mm, \texttt{MotorTask} oprește motorul și trece în WAIT\_ARM. Utilizatorul ridică pendulul și rearmează cu \texttt{a}, fără reset.
 \end{pasi}
-\textbf{Evaluare:} oprirea ajunge la driver în cel mult un ciclu al \texttt{MotorTask} (C8); oprirea este memorată, iar reglarea nu repornește fără \texttt{a} (C6).
+\textbf{Evaluare:} în lipsa timeout-urilor UART, oprirea ajunge la driver în cel mult un ciclu al \texttt{MotorTask} (20~ms), plus durata transmisiei (1,56~ms) și latența USB (C8); oprirea este memorată, iar reglarea nu repornește fără \texttt{a} (C6).
 
 \paragraph{S3 -- Driverul alimentat după placă.}
 \begin{pasi}
     \item Programul a fost încărcat cu întrerupătorul motorului oprit. Driverul nu răspunde; citirile de poziție eșuează, iar sistemul este în LOCKED.
     \item Utilizatorul pornește alimentarea driverului. \texttt{MotorTask} repetă comanda de oprire până la prima confirmare, apoi dezactivează bobinele și marchează driverul ca inițializat.
-    \item Utilizatorul aduce căruciorul la mijloc și trimite \texttt{z}: poziția curentă devine originea, iar starea devine WAIT\_ARM. Urmează S1, de la pasul 3.
+    \item După confirmarea dezactivării bobinelor (\cod{DisableACK: YES}), utilizatorul aduce căruciorul la mijloc și trimite \texttt{z}: poziția curentă devine originea, iar starea devine WAIT\_ARM. Urmează S1, de la pasul 3. (Dacă \texttt{z} este trimisă înaintea dezactivării bobinelor, trecerea în WAIT\_ARM omite dezactivarea; vezi testul T10.)
 \end{pasi}
 \textbf{Evaluare:} sistemul nu se armează cât timp driverul nu a confirmat oprirea (C6, C7), iar originea pierdută în timpul întreruperii este refăcută explicit.
 
