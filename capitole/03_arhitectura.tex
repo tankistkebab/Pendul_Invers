@@ -136,7 +136,7 @@ Cele patru task-uri ale aplicației sunt separate pe nuclee după un singur crit
 \texttt{MotorTask} & 0 & periodic & 20~ms & 20~ms & 3 -- cea mai mare pe nucleul 0 (C7, C8). & \cod{xTaskDelayUntil}, \cod{motorQueue}, \cod{positionMutex}, \cod{motorReadySemaphore}, UART. \\ \hline
 \texttt{CommandTask} & 0 & sporadic & eveniment USB RX & 50~ms & 2 -- peste afișare, ca \texttt{s} să nu aștepte. & \cod{commandSemaphore}, CAS pe \cod{testState}, NVS. \\ \hline
 \texttt{TelemetryTask} & 0 & sporadic (10~Hz) & date în coadă & 100~ms & 1 -- cea mai mică (C5). & \cod{xQueueReceive} blocant pe \cod{telemetryQueue}. \\ \hline
-\texttt{loopTask} & 1 & -- & -- & -- & 1 -- blocat după \cod{setup()}. & \cod{vTaskDelay(portMAX_DELAY)}. \\ \hline
+\texttt{loopTask} & 1 & -- & -- & -- & 1 -- blocat după \cod{setup()}. & \cod{vTaskDelay(}\allowbreak\cod{portMAX_DELAY)}. \\ \hline
 \end{longtable}
 }
 
@@ -395,13 +395,13 @@ Blocurile cu contur verde gros indică punctele de blocare (figurile~\ref{fig:or
 \draw[farr] (ts)--(tw)--(tp);
 \draw[farr] (tp.south)--++(0,-0.25)--++(-2.4,0)|-(tw.west);
 \node[fterm, below=7mm of tp] (cb) {\cod{onUsbReceive}};
-\node[fproc, below=of cb] (cg) {\cod{xSemaphoreGive(commandSemaphore)}};
+\node[fproc, below=of cb] (cg) {\cod{xSemaphoreGive(}\\\cod{commandSemaphore)}};
 \draw[farr] (cb)--(cg);
 % setup/loop
 \node[fterm, right=14mm of ts] (su) {\cod{setup()} (\texttt{loopTask})};
 \node[fproc, below=of su] (si) {USB, I2C, UART, NVS;\\verifică ambele perioade;\\creează cozi, mutex, semafoare};
 \node[fproc, below=of si] (st) {Task-uri: Motor, Control,\\Telemetry, \cod{onEvent}, Command};
-\node[fwait, below=of st] (sl) {\cod{loop()}: \cod{vTaskDelay(portMAX_DELAY)}};
+\node[fwait, below=of st] (sl) {\cod{loop()}:\\\cod{vTaskDelay(portMAX_DELAY)}};
 \draw[farr] (su)--(si)--(st)--(sl);
 \draw[farr] (sl.south)--++(0,-0.25)--++(-2.4,0)|-(sl.west);
 \end{tikzpicture}}
