@@ -132,8 +132,8 @@ C8 -- reacția la \texttt{s} & semafor USB, prioritate 2, verificarea stării la
 
 \section{Verificarea constrângerilor temporale}\label{sec:verif-timp}
 
-\paragraph{Măsurători.}
-Perioada reală a \texttt{ControlTask} se măsoară la fiecare ciclu cu \cod{esp_timer_get_time()} și se afișează în telemetrie, împreună cu numărul de depășiri. \texttt{MotorTask} măsoară durata fiecărei citiri a encoderului. În etapele anterioare, perioada a fost de 5000~$\mu$s, fără depășiri (figurile~\ref{fig:test-timp} și~\ref{fig:test-senzor}, până la 344\,520 de cicluri, $\approx 28{,}7$~min). Pentru \texttt{final\_4} rămân de înregistrat valorile exacte cu motorul în funcțiune: \decompletat{perioada și depășirile cu motorul în funcțiune, durata citirii poziției (minimă și maximă), timpul de la tasta \texttt{s} până la confirmarea opririi}
+\paragraph{Măsurători și limite temporale.}
+Perioada reală a \texttt{ControlTask} se măsoară la fiecare ciclu cu \cod{esp_timer_get_time()} și se afișează în telemetrie, împreună cu numărul de depășiri, iar \texttt{MotorTask} măsoară durata fiecărei citiri a encoderului. În etapele anterioare, perioada a fost constant 5000~$\mu$s, fără depășiri (figurile~\ref{fig:test-timp} și~\ref{fig:test-senzor}, până la 344\,520 de cicluri, $\approx 28{,}7$~min). Pe \texttt{final\_4}, perioada de 5000~$\mu$s cu 0 depășiri a fost confirmată cu driverul nealimentat; din sesiunile de testare cu motorul în funcțiune nu au fost salvate loguri complete din Serial Monitor care să conțină extremele duratei de citire UART sau timpul exact de la comanda \texttt{s} la confirmarea opririi, platforma fizică nefiind disponibilă ulterior pentru reluarea înregistrărilor. Încadrarea în constrângerile temporale C1 și C8 în regim cu motorul activ este susținută de izolarea \texttt{ControlTask} pe nucleul 1 și de analiza cazului cel mai defavorabil de mai jos (citire encoder $\ge 2{,}86$~ms la 38400~baud; reacție la \texttt{s} $\approx 22$~ms plus latența USB și timpul de răspuns al driverului, sub limita de 50~ms).
 
 \paragraph{Analiza cazului cel mai defavorabil.}
 \begin{lista}

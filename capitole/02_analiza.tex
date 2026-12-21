@@ -38,12 +38,12 @@ Liniarizată în jurul verticalei superioare, ecuația devine $\ddot\theta = (g\
 
 \subsection{Structura în cascadă}
 
-Reglarea are două bucle (figura~\ref{fig:cascada}). Bucla exterioară, la 50~Hz, este un regulator PD de poziție, care calculează unghiul la care trebuie ținut pendulul ($\theta_{ref}$): ca să aducă înapoi căruciorul spre mijloc, pendulul trebuie înclinat puțin spre mijloc. Bucla interioară, la 200~Hz, este un regulator PD de unghi, care calculează accelerația căruciorului. Accelerația este integrată într-o viteză de referință, trimisă driverului. În ciclurile în care rulează amândouă, regulatorul de poziție este calculat primul.
+Reglarea are două bucle (figura~\ref{fig:cascada}). Bucla exterioară, la 50~Hz, este un regulator PID de poziție, care calculează unghiul la care trebuie ținut pendulul ($\theta_{ref}$): ca să aducă înapoi căruciorul spre mijloc, pendulul trebuie înclinat puțin spre mijloc. Bucla interioară, la 200~Hz, este un regulator PD de unghi, care calculează accelerația căruciorului. Accelerația este integrată într-o viteză de referință, trimisă driverului. În ciclurile în care rulează amândouă, regulatorul de poziție este calculat primul.
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[node distance=6mm and 7mm]
-\node[blk, text width=26mm] (p) {PD poziție\\$T_x = 20$~ms};
+\node[blk, text width=26mm] (p) {PID poziție\\$T_x = 20$~ms};
 \node[blk, text width=26mm, right=of p] (a) {PD unghi\\$T_\theta = 5$~ms};
 \node[blk, text width=26mm, right=of a] (v) {Integrare și\\limitare $\rightarrow v_{ref}$};
 \node[blk, text width=26mm, below=of v] (m) {Driver + motor\\(UART)};
