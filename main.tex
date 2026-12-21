@@ -10,14 +10,13 @@
 % ------------------------------------------------------------
 \usepackage{graphicx}
 \usepackage{listings}
-\usetikzlibrary{calc,shapes.geometric,decorations.pathreplacing}
 
 \lstdefinestyle{cod}{
     basicstyle=\ttfamily\scriptsize,
     numbers=left,
     numberstyle=\tiny\color{dg},
     numbersep=6pt,
-    breaklines=true,
+    breaklines=false,
     columns=fullflexible,
     keepspaces=true,
     showstringspaces=false,
@@ -44,33 +43,6 @@
 % Liste compacte în text.
 \newenvironment{lista}{\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}}{\end{itemize}}
 \newenvironment{pasi}{\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}}{\end{enumerate}}
-
-% Stiluri TikZ comune.
-\tikzset{
-    blk/.style={draw=bl!70, rounded corners=3pt, fill=lg, align=center,
-                minimum height=8mm, text width=32mm, font=\small},
-    ipc/.style={draw=em, rounded corners=3pt, fill=em!8, align=center,
-                minimum height=9mm, text width=30mm, font=\small},
-    st/.style={draw=bl!70, rounded corners=6pt, fill=lg, align=center,
-               minimum height=10mm, minimum width=28mm, font=\small},
-    arr/.style={-{Stealth[length=2mm]}, thick, draw=dg},
-    lbl/.style={font=\footnotesize, align=center},
-    % organigrame
-    fterm/.style={draw=bl!70, rounded corners=7pt, fill=bl!10, align=center,
-                  font=\footnotesize, minimum height=6mm, text width=30mm},
-    fproc/.style={draw=bl!70, fill=lg, align=center, font=\footnotesize,
-                  minimum height=6mm, text width=52mm, inner sep=2pt},
-    fwait/.style={draw=em, very thick, fill=em!12, align=center, font=\footnotesize,
-                  minimum height=6mm, text width=52mm, inner sep=2pt},
-    fdec/.style={draw=bl!70, fill=white, diamond, aspect=3.2, align=center,
-                 font=\footnotesize, inner sep=0pt, text width=33mm},
-    farr/.style={-{Stealth[length=1.6mm]}, draw=dg},
-    % diagrama de secvență
-    life/.style={draw=bl!70, fill=lg, rounded corners=2pt, align=center,
-                 font=\scriptsize\bfseries, minimum height=7mm, text width=22mm},
-    msg/.style={-{Stealth[length=1.8mm]}, draw=dg},
-    rsp/.style={-{Stealth[length=1.8mm]}, draw=dg, dashed}
-}
 
 \begin{document}
 
@@ -133,8 +105,16 @@
 \input{capitole/03_arhitectura}
 \input{capitole/04_testare}
 
-% Bibliografie
-\printbibliography
+% Bibliografie (echivalent direct al cls/bibliography.bib, fără biber pentru compilare rapidă în Overleaf)
+\begin{thebibliography}{9}
+\bibitem{boubaker2013} Olfa Boubaker, \enquote{The Inverted Pendulum Benchmark in Nonlinear Control Theory: A Survey}, în \textit{International Journal of Advanced Robotic Systems} 10.5 (2013), p.~233.
+\bibitem{astrom2000} Karl Johan \AA str\"om și Katsuhisa Furuta, \enquote{Swinging up a pendulum by energy control}, în \textit{Automatica} 36.2 (2000), pp.~287--295.
+\bibitem{liu2000} Jane W.~S. Liu, \textit{Real-Time Systems}, Upper Saddle River, NJ: Prentice Hall, 2000.
+\bibitem{mks42c} Makerbase, \textit{MKS SERVO42C -- documentație și protocol UART}, URL: \url{https://github.com/makerbase-mks/MKS-SERVO42C}.
+\bibitem{as5600} ams OSRAM, \textit{AS5600 -- 12-bit programmable contactless potentiometer}, Fișă tehnică.
+\bibitem{nanoesp32} Arduino, \textit{Arduino Nano ESP32 -- documentație}, URL: \url{https://docs.arduino.cc/hardware/nano-esp32}.
+\bibitem{espidf} Espressif Systems, \textit{ESP-IDF Programming Guide -- FreeRTOS (ESP32-S3)}, URL: \url{https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/system/freertos.html}.
+\end{thebibliography}
 
 % Anexe
 \appendix

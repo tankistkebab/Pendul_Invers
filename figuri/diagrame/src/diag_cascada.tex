@@ -1,0 +1,54 @@
+\documentclass[11pt,border=0.5pt]{standalone}
+\usepackage[romanian]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\definecolor{lg}{gray}{0.95}
+\definecolor{dg}{gray}{0.35}
+\definecolor{gr}{HTML}{007F0E}
+\definecolor{bl}{HTML}{00137F}
+\definecolor{em}{HTML}{088A68}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,shapes.geometric,decorations.pathreplacing}
+\newcommand{\cod}[1]{\texttt{\detokenize{#1}}}
+\tikzset{
+    blk/.style={draw=bl!70, rounded corners=3pt, fill=lg, align=center,
+                minimum height=8mm, text width=32mm, font=\small},
+    ipc/.style={draw=em, rounded corners=3pt, fill=em!8, align=center,
+                minimum height=9mm, text width=30mm, font=\small},
+    st/.style={draw=bl!70, rounded corners=6pt, fill=lg, align=center,
+               minimum height=10mm, minimum width=28mm, font=\small},
+    arr/.style={-{Stealth[length=2mm]}, thick, draw=dg},
+    lbl/.style={font=\footnotesize, align=center},
+    % organigrame
+    fterm/.style={draw=bl!70, rounded corners=7pt, fill=bl!10, align=center,
+                  font=\footnotesize, minimum height=6mm, text width=30mm},
+    fproc/.style={draw=bl!70, fill=lg, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fwait/.style={draw=em, very thick, fill=em!12, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fdec/.style={draw=bl!70, fill=white, diamond, aspect=3.2, align=center,
+                 font=\footnotesize, inner sep=0pt, text width=33mm},
+    farr/.style={-{Stealth[length=1.6mm]}, draw=dg},
+    % diagrama de secvență
+    life/.style={draw=bl!70, fill=lg, rounded corners=2pt, align=center,
+                 font=\scriptsize\bfseries, minimum height=7mm, text width=22mm},
+    msg/.style={-{Stealth[length=1.8mm]}, draw=dg},
+    rsp/.style={-{Stealth[length=1.8mm]}, draw=dg, dashed}
+}
+\begin{document}
+\begin{tikzpicture}[node distance=6mm and 7mm]
+\node[blk, text width=26mm] (p) {PID poziție\\$T_x = 20$~ms};
+\node[blk, text width=26mm, right=of p] (a) {PD unghi\\$T_\theta = 5$~ms};
+\node[blk, text width=26mm, right=of a] (v) {Integrare și\\limitare $\rightarrow v_{ref}$};
+\node[blk, text width=26mm, below=of v] (m) {Driver + motor\\(UART)};
+\node[blk, text width=26mm, below=of a] (s) {Cărucior +\\pendul};
+\draw[arr] (p) -- node[above, lbl]{$\theta_{ref}$} (a);
+\draw[arr] (a) -- node[above, lbl]{$a$} (v);
+\draw[arr] (v) -- (m);
+\draw[arr] (m) -- (s);
+\draw[arr] (s.west) -| node[below, pos=0.3, lbl]{$x,\ \hat v$ (encoder motor)} (p.south);
+\draw[arr] (s.north) -- node[right, lbl]{$\theta,\ \omega_f$ (AS5600)} (a.south);
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,79 @@
+\documentclass[11pt,border=0.5pt]{standalone}
+\usepackage[romanian]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\definecolor{lg}{gray}{0.95}
+\definecolor{dg}{gray}{0.35}
+\definecolor{gr}{HTML}{007F0E}
+\definecolor{bl}{HTML}{00137F}
+\definecolor{em}{HTML}{088A68}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,shapes.geometric,decorations.pathreplacing}
+\newcommand{\cod}[1]{\texttt{\detokenize{#1}}}
+\tikzset{
+    blk/.style={draw=bl!70, rounded corners=3pt, fill=lg, align=center,
+                minimum height=8mm, text width=32mm, font=\small},
+    ipc/.style={draw=em, rounded corners=3pt, fill=em!8, align=center,
+                minimum height=9mm, text width=30mm, font=\small},
+    st/.style={draw=bl!70, rounded corners=6pt, fill=lg, align=center,
+               minimum height=10mm, minimum width=28mm, font=\small},
+    arr/.style={-{Stealth[length=2mm]}, thick, draw=dg},
+    lbl/.style={font=\footnotesize, align=center},
+    % organigrame
+    fterm/.style={draw=bl!70, rounded corners=7pt, fill=bl!10, align=center,
+                  font=\footnotesize, minimum height=6mm, text width=30mm},
+    fproc/.style={draw=bl!70, fill=lg, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fwait/.style={draw=em, very thick, fill=em!12, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fdec/.style={draw=bl!70, fill=white, diamond, aspect=3.2, align=center,
+                 font=\footnotesize, inner sep=0pt, text width=33mm},
+    farr/.style={-{Stealth[length=1.6mm]}, draw=dg},
+    % diagrama de secvență
+    life/.style={draw=bl!70, fill=lg, rounded corners=2pt, align=center,
+                 font=\scriptsize\bfseries, minimum height=7mm, text width=22mm},
+    msg/.style={-{Stealth[length=1.8mm]}, draw=dg},
+    rsp/.style={-{Stealth[length=1.8mm]}, draw=dg, dashed}
+}
+\begin{document}
+\begin{tikzpicture}[node distance=3.2mm]
+\node[fterm] (s) {Start \texttt{MotorTask}};
+\node[fproc, below=of s] (i) {Trimite STOP; driver inițializat\\dacă oprirea este confirmată};
+\node[fdec, below=of i] (lk) {LOCKED și STOP\\neconfirmat?};
+\node[fproc, right=6mm of lk, text width=22mm] (st) {Trimite STOP};
+\node[fdec, below=of lk] (zr) {Cerere \texttt{z}?};
+\node[fproc, text width=36mm] (zo) at ($(st.south |- zr)+(2.6,0)$) {Dacă oprirea e confirmată:\\origine nouă, WAIT\_ARM\\(atomic)};
+\node[fwait, below=of zr] (rd) {Citește encoderul:\\cerere + \cod{readBytes}\\(blocant, timeout 10~ms)};
+\node[fproc, below=of rd] (xv) {Calculează $x$ și $v$;\\preia comanda din coadă\\(fără așteptare)};
+\node[fdec, below=of xv] (ar) {Stare ARMED?};
+\node[fdec, right=9mm of ar, text width=24mm] (ok) {Comandă recentă,\\poziție sigură?};
+\node[fproc, right=6mm of ok, text width=27mm] (run) {Dacă treapta $\ne 0$:\\activează bobinele\\(o dată), trimite\\viteza; altfel STOP};
+\node[fproc, below=of ok, text width=15mm] (lo) {LOCKED};
+\node[fproc, below=of ar] (hm) {HOME\_REQUEST / HOMING:\\deplasare spre $x = 0$ cu verificări};
+\node[fproc, below=of hm] (sp) {Altfel: STOP până la confirmare;\\în LOCKED, dezactivează bobinele};
+\node[fwait, below=of sp] (mx) {Mutex: copiază datele motorului;\\prima dată: dă semaforul de pornire};
+\node[fwait, below=of mx] (d) {\cod{xTaskDelayUntil}(20~ms);\\dacă a întârziat: depășiri +1};
+\draw[farr] (s) -- (i);
+\draw[farr] (i) -- (lk);
+\draw[farr] (lk) -- node[above, lbl]{da} (st);
+\draw[farr] (st.south) |- ($(lk.south)!0.5!(zr.north)$);
+\draw[farr] (lk) -- node[left, lbl]{nu} (zr);
+\draw[farr] (zr) -- node[above, lbl]{da} (zo);
+\draw[farr] (zo) |- (rd);
+\draw[farr] (zr) -- node[right, lbl]{nu} (rd);
+\draw[farr] (rd) -- (xv);
+\draw[farr] (xv) -- (ar);
+\draw[farr] (ar) -- node[above, lbl]{da} (ok);
+\draw[farr] (ok) -- node[above, lbl]{da} (run);
+\draw[farr] (ok) -- node[right, lbl]{nu} (lo);
+\draw[farr] (lo) |- (sp);
+\draw[farr] (run) |- (mx);
+\draw[farr] (ar) -- node[right, lbl]{nu} (hm);
+\draw[farr] (hm) -- (sp);
+\draw[farr] (sp) -- (mx);
+\draw[farr] (mx) -- (d);
+\draw[farr] (d.south) -- ++(0,-0.35) -- ++(-3.9,0) |- (lk.west);
+\end{tikzpicture}
+\end{document}

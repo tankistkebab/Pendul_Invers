@@ -42,19 +42,7 @@ Reglarea are două bucle (figura~\ref{fig:cascada}). Bucla exterioară, la 50~Hz
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=6mm and 7mm]
-\node[blk, text width=26mm] (p) {PID poziție\\$T_x = 20$~ms};
-\node[blk, text width=26mm, right=of p] (a) {PD unghi\\$T_\theta = 5$~ms};
-\node[blk, text width=26mm, right=of a] (v) {Integrare și\\limitare $\rightarrow v_{ref}$};
-\node[blk, text width=26mm, below=of v] (m) {Driver + motor\\(UART)};
-\node[blk, text width=26mm, below=of a] (s) {Cărucior +\\pendul};
-\draw[arr] (p) -- node[above, lbl]{$\theta_{ref}$} (a);
-\draw[arr] (a) -- node[above, lbl]{$a$} (v);
-\draw[arr] (v) -- (m);
-\draw[arr] (m) -- (s);
-\draw[arr] (s.west) -| node[below, pos=0.3, lbl]{$x,\ \hat v$ (encoder motor)} (p.south);
-\draw[arr] (s.north) -- node[right, lbl]{$\theta,\ \omega_f$ (AS5600)} (a.south);
-\end{tikzpicture}
+\includegraphics{figuri/diagrame/diag_cascada.pdf}
 \caption{Reglarea în cascadă.}
 \label{fig:cascada}
 \end{figure}
@@ -134,21 +122,7 @@ Comportamentul aplicației este descris de o mașină de stări comună tuturor 
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[font=\small]
-\node[st] (w) at (0,0)    {WAIT\_ARM\\\footnotesize motor oprit};
-\node[st] (a) at (8,0)    {ARMED\\\footnotesize reglare activă};
-\node[st] (l) at (8,-4.2) {LOCKED\\\footnotesize oprit, bobine libere};
-\node[st] (h) at (0,-4.2) {HOMING\\\footnotesize revenire la $x=0$};
-\draw[arr] (-2.4,0) -- (w.west);
-\node[lbl, above] at (-2.0,0) {pornire};
-\draw[arr] (w) -- node[above, lbl]{\texttt{a} și condiții îndeplinite,\\$|\theta| \le 10^\circ$} (a);
-\draw[arr] (a) -- node[right, lbl]{eroare, $|\theta| > \theta_{max}$,\\limită de cursă sau \texttt{s}} (l);
-\draw[arr] ($(w.south east)+(-0.25,0)$) -- node[below, sloped, lbl, pos=0.45]{\texttt{a} fără condiții sau \texttt{s}} ($(l.north west)+(-0.05,0)$);
-\draw[arr] (l.west) to[bend left=10] node[below, lbl]{\texttt{h}} (h.east);
-\draw[arr] (h.east) to[bend left=10] node[above, lbl]{eroare sau \texttt{s}} (l.west);
-\draw[arr] (h) -- node[left, lbl]{$|x| \le 1$~mm} (w);
-\draw[{Stealth[length=2mm]}-, thick, draw=dg] ($(w.south east)+(0.25,0)$) -- node[above, sloped, lbl, pos=0.55]{\texttt{z}} ($(l.north west)+(0.45,0)$);
-\end{tikzpicture}
+\includegraphics{figuri/diagrame/diag_stari.pdf}
 \caption{Mașina de stări. Stările intermediare ARM\_REQUEST (după \texttt{a}) și HOME\_REQUEST (după \texttt{h}) durează cel mult un ciclu și nu sunt desenate.}
 \label{fig:stari}
 \end{figure}

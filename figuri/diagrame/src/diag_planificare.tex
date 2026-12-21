@@ -1,0 +1,56 @@
+\documentclass[11pt,border=0.5pt]{standalone}
+\usepackage[romanian]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\definecolor{lg}{gray}{0.95}
+\definecolor{dg}{gray}{0.35}
+\definecolor{gr}{HTML}{007F0E}
+\definecolor{bl}{HTML}{00137F}
+\definecolor{em}{HTML}{088A68}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,shapes.geometric,decorations.pathreplacing}
+\newcommand{\cod}[1]{\texttt{\detokenize{#1}}}
+\tikzset{
+    blk/.style={draw=bl!70, rounded corners=3pt, fill=lg, align=center,
+                minimum height=8mm, text width=32mm, font=\small},
+    ipc/.style={draw=em, rounded corners=3pt, fill=em!8, align=center,
+                minimum height=9mm, text width=30mm, font=\small},
+    st/.style={draw=bl!70, rounded corners=6pt, fill=lg, align=center,
+               minimum height=10mm, minimum width=28mm, font=\small},
+    arr/.style={-{Stealth[length=2mm]}, thick, draw=dg},
+    lbl/.style={font=\footnotesize, align=center},
+    % organigrame
+    fterm/.style={draw=bl!70, rounded corners=7pt, fill=bl!10, align=center,
+                  font=\footnotesize, minimum height=6mm, text width=30mm},
+    fproc/.style={draw=bl!70, fill=lg, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fwait/.style={draw=em, very thick, fill=em!12, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fdec/.style={draw=bl!70, fill=white, diamond, aspect=3.2, align=center,
+                 font=\footnotesize, inner sep=0pt, text width=33mm},
+    farr/.style={-{Stealth[length=1.6mm]}, draw=dg},
+    % diagrama de secvență
+    life/.style={draw=bl!70, fill=lg, rounded corners=2pt, align=center,
+                 font=\scriptsize\bfseries, minimum height=7mm, text width=22mm},
+    msg/.style={-{Stealth[length=1.8mm]}, draw=dg},
+    rsp/.style={-{Stealth[length=1.8mm]}, draw=dg, dashed}
+}
+\begin{document}
+\begin{tikzpicture}[x=0.3cm, y=0.8cm]
+\foreach \t in {0,5,...,40} {
+    \draw[black!20] (\t,-0.2) -- (\t,2.6);
+    \node[font=\scriptsize, below] at (\t,-0.2) {\t};
+}
+\foreach \t in {0,5,...,40} { \fill[bl!55] (\t,1.75) rectangle (\t+0.9,2.35); }
+\foreach \t in {0,20,40} { \fill[bl] (\t,1.75) rectangle (\t+0.9,2.35); }
+\foreach \t in {0,20} {
+    \fill[em] (\t+1,0.25) rectangle (\t+3.9,0.85);
+    \fill[em!50] (\t+3.9,0.25) rectangle (\t+5.7,0.85);
+}
+\node[left, font=\small] at (-0.6,2.05) {Nucleul 1};
+\node[left, font=\small] at (-0.6,0.55) {Nucleul 0};
+\draw[->] (-0.2,-0.2) -- (42,-0.2) node[right, font=\small] {ms};
+\end{tikzpicture}
+\end{document}

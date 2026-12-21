@@ -1,0 +1,63 @@
+\documentclass[11pt,border=0.5pt]{standalone}
+\usepackage[romanian]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\definecolor{lg}{gray}{0.95}
+\definecolor{dg}{gray}{0.35}
+\definecolor{gr}{HTML}{007F0E}
+\definecolor{bl}{HTML}{00137F}
+\definecolor{em}{HTML}{088A68}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,shapes.geometric,decorations.pathreplacing}
+\newcommand{\cod}[1]{\texttt{\detokenize{#1}}}
+\tikzset{
+    blk/.style={draw=bl!70, rounded corners=3pt, fill=lg, align=center,
+                minimum height=8mm, text width=32mm, font=\small},
+    ipc/.style={draw=em, rounded corners=3pt, fill=em!8, align=center,
+                minimum height=9mm, text width=30mm, font=\small},
+    st/.style={draw=bl!70, rounded corners=6pt, fill=lg, align=center,
+               minimum height=10mm, minimum width=28mm, font=\small},
+    arr/.style={-{Stealth[length=2mm]}, thick, draw=dg},
+    lbl/.style={font=\footnotesize, align=center},
+    % organigrame
+    fterm/.style={draw=bl!70, rounded corners=7pt, fill=bl!10, align=center,
+                  font=\footnotesize, minimum height=6mm, text width=30mm},
+    fproc/.style={draw=bl!70, fill=lg, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fwait/.style={draw=em, very thick, fill=em!12, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fdec/.style={draw=bl!70, fill=white, diamond, aspect=3.2, align=center,
+                 font=\footnotesize, inner sep=0pt, text width=33mm},
+    farr/.style={-{Stealth[length=1.6mm]}, draw=dg},
+    % diagrama de secvență
+    life/.style={draw=bl!70, fill=lg, rounded corners=2pt, align=center,
+                 font=\scriptsize\bfseries, minimum height=7mm, text width=22mm},
+    msg/.style={-{Stealth[length=1.8mm]}, draw=dg},
+    rsp/.style={-{Stealth[length=1.8mm]}, draw=dg, dashed}
+}
+\begin{document}
+\begin{tikzpicture}[node distance=3.2mm]
+\tikzset{fproc/.append style={text width=46mm}, fwait/.append style={text width=46mm}, fdec/.append style={text width=22mm}}
+\node[fterm] (s) {Start \texttt{TelemetryTask}};
+\node[fwait, below=of s] (w) {\cod{xQueueReceive(}\\\cod{telemetryQueue, ...,}\\\cod{portMAX_DELAY)}};
+\node[fproc, below=of w] (p) {Afișează datele în\\Serial Monitor};
+\draw[farr] (s) -- (w);
+\draw[farr] (w) -- (p);
+\draw[farr] (p.south) -- ++(0,-0.3) -- ++(-2.9,0) |- (w.west);
+\node[fterm, below=10mm of p] (su) {\cod{setup()} (\texttt{loopTask})};
+\node[fproc, below=of su] (in) {USB, I2C, UART; offsetul din NVS;\\verifică \cod{Ts_angle_ms}; cozi, mutex,\\semafor pornire};
+\node[fproc, below=of in] (tk) {Task-uri: motor, control, telemetrie;\\apoi \cod{commandSemaphore}, USB RX\\și \texttt{CommandTask} (ultimul)};
+\node[fdec, below=of tk] (ok) {Totul creat?};
+\node[fproc, right=5mm of ok, text width=16mm] (er) {Mesaj;\\nearmat};
+\node[fwait, below=of ok] (lp) {\cod{loop()}:\\\cod{vTaskDelay(portMAX_DELAY)}};
+\draw[farr] (su) -- (in);
+\draw[farr] (in) -- (tk);
+\draw[farr] (tk) -- (ok);
+\draw[farr] (ok) -- node[right, lbl]{da} (lp);
+\draw[farr] (ok) -- node[above, lbl]{nu} (er);
+\draw[farr] (er) |- (lp);
+\draw[farr] (lp.south) -- ++(0,-0.3) -- ++(-2.9,0) |- (lp.west);
+\end{tikzpicture}
+\end{document}

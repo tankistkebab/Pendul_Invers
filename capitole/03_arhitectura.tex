@@ -36,24 +36,7 @@ Piese printate 3D & Platforma căruciorului și suporturile pendulului (suportur
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[font=\small]
-\node[blk, text width=26mm] (pc)  at (-0.9,0)    {Calculator\\\footnotesize Serial Monitor};
-\node[blk, text width=30mm, minimum height=16mm] (mcu) at (5,0) {\textbf{Arduino Nano ESP32}\\\footnotesize ESP32-S3, 2 nuclee\\\footnotesize FreeRTOS};
-\node[blk, text width=26mm] (as)  at (11.2,0) {AS5600\\\footnotesize unghi pendul};
-\node[blk, text width=26mm] (drv) at (5,-3.5) {MKS SERVO42C\\\footnotesize driver + encoder};
-\node[blk, text width=26mm] (mot) at (11.2,-3.5) {Motor NEMA 17};
-\node[blk, text width=26mm] (car) at (11.2,-5.9) {Curea GT2 $\rightarrow$\\cărucior + pendul};
-\node[blk, text width=26mm] (psu) at (-0.9,-3.5) {Sursă 24~V};
-\node[blk, text width=22mm] (sw)  at (-0.9,-5.9) {Întrerupător\\manual};
-\draw[arr, <->] (pc) -- node[above, lbl]{USB (date + 5~V)}node[below, lbl]{115200 baud} (mcu);
-\draw[arr, <->] (mcu) -- node[above, lbl]{I2C, 100~kHz}node[below, lbl]{A4 SDA, A5 SCL} (as);
-\draw[arr, <->] (mcu) -- node[left, lbl, align=right]{UART 38400\\D1 TX $\rightarrow$ RX\\D0 RX $\leftarrow$ TX\\GND -- GND UART} (drv);
-\draw[arr] (drv) -- node[above, lbl]{bobine} (mot);
-\draw[arr] (mot) -- (car);
-\draw[arr] (psu) -- (sw);
-\draw[arr] (sw.east) -| node[below, pos=0.25, lbl]{24~V (\texttt{V+}, \texttt{GND})} (drv.south);
-\draw[arr, dashed] (as.south) -- node[left, lbl, align=right]{magnet pe\\axul pendulului} ++(0,-1.2);
-\end{tikzpicture}
+\includegraphics{figuri/diagrame/diag_schema_bloc.pdf}
 \caption{Schema bloc a sistemului. Placa Arduino Nano ESP32 este alimentată exclusiv prin USB de la calculator, senzorul AS5600 din pinul \texttt{3V3} al plăcii, iar driverul și motorul din sursa de 24~V prin întrerupătorul manual (convertorul LM2596 nu este utilizat). Toate masele (\texttt{GND}) sunt comune.}
 \label{fig:schema-bloc}
 \end{figure}
@@ -222,67 +205,14 @@ Figura~\ref{fig:arhitectura} arată fluxul de date dintre task-uri. Figura~\ref{
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[font=\small]
-\node[blk, text width=33mm, minimum height=38mm] (ctl) at (2.1,-2.6)
-    {\textbf{ControlTask}\\prioritate 4\\perioadă 5~ms\\[2pt]\footnotesize AS5600, regulatoare,\\protecții, armare};
-\node[blk, text width=33mm, fill=white, draw=dg] (loop) at (2.1,-6.3)
-    {loopTask (Arduino)\\\footnotesize prioritate 1, blocat};
-\node[ipc] (mq)  at (6.9,-1.2) {motorQueue\\\footnotesize comandă + moment};
-\node[ipc] (mx)  at (6.9,-2.6) {positionMutex\\\footnotesize datele motorului};
-\node[ipc] (sem) at (6.9,-4.0) {semafor de pornire\\\footnotesize motor gata};
-\node[ipc] (tq)  at (6.9,-6.3) {telemetryQueue\\\footnotesize ultimul eșantion};
-\node[ipc, text width=33mm] (cs)  at (6.9,-7.7) {commandSemaphore\\\footnotesize eveniment USB RX};
-\node[blk, text width=33mm, minimum height=38mm] (mot) at (11.7,-2.6)
-    {\textbf{MotorTask}\\prioritate 3\\perioadă 20~ms\\[2pt]\footnotesize UART cu driverul,\\revenire, oprire};
-\node[blk, text width=33mm] (tel) at (11.7,-6.3) {\textbf{TelemetryTask}\\\footnotesize prioritate 1};
-\node[blk, text width=33mm] (cmd) at (11.7,-7.7) {\textbf{CommandTask}\\\footnotesize prioritate 2};
-\node[ipc, text width=125mm] (atom) at (6.9,-9.6)
-    {variabile atomice: starea aplicației, confirmările driverului, cererea \texttt{z}, offsetul unghiului};
-\coordinate (c1bot) at (2.1,-8.2);
-\node[draw=dg, dashed, rounded corners=6pt, inner sep=3mm, fit=(ctl)(loop)(c1bot),
-      label={[font=\small\bfseries]above:Nucleul 1 -- control}] {};
-\node[draw=dg, dashed, rounded corners=6pt, inner sep=3mm, fit=(mot)(tel)(cmd),
-      label={[font=\small\bfseries]above:Nucleul 0 -- comunicații}] {};
-\draw[arr] (ctl.east |- mq.west) -- (mq.west);
-\draw[arr] (mq.east) -- (mot.west |- mq.east);
-\draw[arr] (mot.west |- mx.east) -- (mx.east);
-\draw[arr] (mx.west) -- (ctl.east |- mx.west);
-\draw[arr] (mot.west |- sem.east) -- (sem.east);
-\draw[arr] (sem.west) -- (ctl.east |- sem.west);
-\draw[arr] (ctl.south) -- ++(0,-0.45) -| (tq.north);
-\draw[arr] (tq.east) -- (tel.west);
-\draw[arr] (cs.east) -- (cmd.west);
-\draw[arr] ($(cs.west)+(-0.8,0)$) -- node[above, lbl]{USB} (cs.west);
-\draw[arr] (cmd.south) -- (cmd.south |- atom.north);
-\end{tikzpicture}
+\includegraphics{figuri/diagrame/diag_interactiune.pdf}
 \caption{Interacțiunea task-urilor: distribuția pe nuclee și mecanismele de comunicare. Toate task-urile accesează blocul de variabile atomice (pentru claritate este desenată doar legătura de la \texttt{CommandTask}).}
 \label{fig:arhitectura}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[font=\scriptsize]
-\foreach \x/\n/\t in {0/u/Utilizator, 3/c/CommandTask, 6/k/ControlTask, 9/m/MotorTask, 12/d/Driver} {
-    \node[life] (\n) at (\x,0) {\t};
-    \draw[dg, dashed] (\n.south) -- (\x,-9.3);
-}
-\newcommand{\msgr}[4]{\draw[msg] (#1,#3) -- node[above=1pt, lbl, font=\scriptsize, fill=white, inner sep=1pt]{#4} (#2,#3);}
-\newcommand{\rspr}[4]{\draw[rsp] (#1,#3) -- node[above=1pt, lbl, font=\scriptsize, fill=white, inner sep=1pt]{#4} (#2,#3);}
-\msgr{6}{9}{-1.0}{$v_{ref}$ (coadă)}
-\msgr{9}{12}{-1.6}{cerere poziție}
-\rspr{12}{9}{-2.2}{poziție, 8 octeți}
-\msgr{9}{6}{-2.8}{$x$, $v$ (mutex)}
-\msgr{9}{12}{-3.4}{comandă viteză}
-\rspr{12}{9}{-4.0}{confirmare}
-\msgr{0}{3}{-4.8}{tasta \texttt{s} (semafor)}
-\msgr{3}{6}{-5.4}{stare = LOCKED}
-\msgr{6}{9}{-6.0}{fără permisiune}
-\msgr{9}{12}{-6.8}{STOP}
-\rspr{12}{9}{-7.4}{confirmare}
-\msgr{9}{12}{-8.0}{dezactivare bobine}
-\rspr{12}{9}{-8.6}{confirmare}
-\draw[decorate, decoration={brace, amplitude=4pt}, thick, draw=em] (12.9,-4.8) -- node[right=4pt, lbl, text=em]{$\le$ 20~ms\\+ 1,6~ms} (12.9,-6.9);
-\end{tikzpicture}
+\includegraphics{figuri/diagrame/diag_secventa.pdf}
 \caption{Diagrama de secvență pentru un ciclu de reglare urmat de oprirea manuală. Comanda $v_{ref}$ se trimite la fiecare 5~ms, iar tranzacțiile cu driverul au loc la fiecare 20~ms. Liniile întrerupte sunt răspunsurile driverului; starea este o variabilă atomică, citită de ambele task-uri. Intervalul indicat ($\le 20$~ms + 1,6~ms) nu include latența USB, timpul de răspuns al driverului și eventualele timeout-uri UART.}
 \label{fig:secventa}
 \end{figure}
@@ -377,21 +307,7 @@ C1, C8, E9 & Nicio așteptare nu este activă: fiecare task așteaptă blocat î
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[x=0.3cm, y=0.8cm]
-\foreach \t in {0,5,...,40} {
-    \draw[black!20] (\t,-0.2) -- (\t,2.6);
-    \node[font=\scriptsize, below] at (\t,-0.2) {\t};
-}
-\foreach \t in {0,5,...,40} { \fill[bl!55] (\t,1.75) rectangle (\t+0.9,2.35); }
-\foreach \t in {0,20,40} { \fill[bl] (\t,1.75) rectangle (\t+0.9,2.35); }
-\foreach \t in {0,20} {
-    \fill[em] (\t+1,0.25) rectangle (\t+3.9,0.85);
-    \fill[em!50] (\t+3.9,0.25) rectangle (\t+5.7,0.85);
-}
-\node[left, font=\small] at (-0.6,2.05) {Nucleul 1};
-\node[left, font=\small] at (-0.6,0.55) {Nucleul 0};
-\draw[->] (-0.2,-0.2) -- (42,-0.2) node[right, font=\small] {ms};
-\end{tikzpicture}
+\includegraphics{figuri/diagrame/diag_planificare.pdf}
 \caption{Planificarea în timp: \texttt{ControlTask} la fiecare 5~ms (regulatorul de poziție în ciclurile marcate închis); \texttt{MotorTask} la 20~ms, cu citirea poziției ($\ge$2,9~ms) și comanda de viteză ($\ge$1,8~ms) pe linia serială. În timpul tranzacțiilor seriale \texttt{MotorTask} este blocat, iar nucleul 0 este liber. Duratele de calcul nu sunt la scară.}
 \label{fig:timp}
 \end{figure}
@@ -426,90 +342,14 @@ Figurile~\ref{fig:org-control}--\ref{fig:org-mici} prezintă organigramele task-
 
 \begin{figure}[p]
 \centering
-\begin{tikzpicture}[node distance=3.2mm]
-\node[fterm] (s) {Start \texttt{ControlTask}};
-\node[fproc, below=of s] (i) {Inițializează momentul de activare};
-\node[fwait, below=of i] (r) {Citește unghiul și starea AS5600\\(I2C, timeout 2~ms/operație)};
-\node[fdec, below=of r] (v) {Citire validă?};
-\node[fproc, right=9mm of v, text width=36mm] (inv) {Resetează filtrul;\\unghi invalid $\Rightarrow$ fără reglare};
-\node[fproc, below=of v] (t) {Calculează $\theta$ (offset citit atomic)\\și $\omega_f$; publică citirea brută};
-\node[fproc, below=of t] (m) {Copie date motor: mutex cu timeout 0;\\date mai vechi de 40~ms = invalide};
-\node[fdec, below=of m] (c4) {Ciclu multiplu de 4?};
-\node[fproc, right=9mm of c4, text width=36mm] (pd) {PID poziție $\rightarrow \theta_{ref}$\\(integrator activ\\doar în ARMED)};
-\node[fproc, below=of c4] (sm) {Verifică protecțiile și starea:\\ARM\_REQUEST $\rightarrow$ ARMED sau LOCKED;\\ARMED și eroare $\rightarrow$ LOCKED};
-\node[fdec, below=of sm] (ar) {Stare ARMED?};
-\node[fproc, right=9mm of ar, text width=36mm] (z) {$a = 0$, $v_{ref} = 0$};
-\node[fproc, below=of ar] (pa) {PD unghi, saturare,\\integrare $\rightarrow v_{ref}$; media lui $\theta$};
-\node[fproc, below=of pa] (q) {Suprascrie \cod{motorQueue}:\\$v_{ref}$, permisiune, moment};
-\node[fdec, below=of q] (c20) {Al 20-lea ciclu?};
-\node[fproc, right=9mm of c20, text width=36mm] (tq) {Suprascrie \cod{telemetryQueue}};
-\node[fwait, below=of c20] (d) {\cod{xTaskDelayUntil}(5~ms);\\dacă a întârziat: depășiri +1};
-\draw[farr] (s) -- (i);
-\draw[farr] (i) -- (r);
-\draw[farr] (r) -- (v);
-\draw[farr] (v) -- node[right, lbl]{da} (t);
-\draw[farr] (v) -- node[above, lbl]{nu} (inv);
-\draw[farr] (inv) |- (m);
-\draw[farr] (t) -- (m);
-\draw[farr] (m) -- (c4);
-\draw[farr] (c4) -- node[above, lbl]{da} (pd);
-\draw[farr] (pd) |- (sm);
-\draw[farr] (c4) -- node[right, lbl]{nu} (sm);
-\draw[farr] (sm) -- (ar);
-\draw[farr] (ar) -- node[right, lbl]{da} (pa);
-\draw[farr] (ar) -- node[above, lbl]{nu} (z);
-\draw[farr] (z) |- (q);
-\draw[farr] (pa) -- (q);
-\draw[farr] (q) -- (c20);
-\draw[farr] (c20) -- node[above, lbl]{da} (tq);
-\draw[farr] (tq) |- (d);
-\draw[farr] (c20) -- node[right, lbl]{nu} (d);
-\draw[farr] (d.south) -- ++(0,-0.35) -- ++(-3.9,0) |- (r.west);
-\end{tikzpicture}
+\includegraphics{figuri/diagrame/diag_org_control.pdf}
 \caption{Organigrama \texttt{ControlTask} (nucleul 1, perioada 5~ms).}
 \label{fig:org-control}
 \end{figure}
 
 \begin{figure}[p]
 \centering
-\begin{tikzpicture}[node distance=3.2mm]
-\node[fterm] (s) {Start \texttt{MotorTask}};
-\node[fproc, below=of s] (i) {Trimite STOP; driver inițializat\\dacă oprirea este confirmată};
-\node[fdec, below=of i] (lk) {LOCKED și STOP\\neconfirmat?};
-\node[fproc, right=6mm of lk, text width=22mm] (st) {Trimite STOP};
-\node[fdec, below=of lk] (zr) {Cerere \texttt{z}?};
-\node[fproc, text width=36mm] (zo) at ($(st.south |- zr)+(2.6,0)$) {Dacă oprirea e confirmată:\\origine nouă, WAIT\_ARM\\(atomic)};
-\node[fwait, below=of zr] (rd) {Citește encoderul:\\cerere + \cod{readBytes}\\(blocant, timeout 10~ms)};
-\node[fproc, below=of rd] (xv) {Calculează $x$ și $v$;\\preia comanda din coadă\\(fără așteptare)};
-\node[fdec, below=of xv] (ar) {Stare ARMED?};
-\node[fdec, right=9mm of ar, text width=24mm] (ok) {Comandă recentă,\\poziție sigură?};
-\node[fproc, right=6mm of ok, text width=27mm] (run) {Dacă treapta $\ne 0$:\\activează bobinele\\(o dată), trimite\\viteza; altfel STOP};
-\node[fproc, below=of ok, text width=15mm] (lo) {LOCKED};
-\node[fproc, below=of ar] (hm) {HOME\_REQUEST / HOMING:\\deplasare spre $x = 0$ cu verificări};
-\node[fproc, below=of hm] (sp) {Altfel: STOP până la confirmare;\\în LOCKED, dezactivează bobinele};
-\node[fwait, below=of sp] (mx) {Mutex: copiază datele motorului;\\prima dată: dă semaforul de pornire};
-\node[fwait, below=of mx] (d) {\cod{xTaskDelayUntil}(20~ms);\\dacă a întârziat: depășiri +1};
-\draw[farr] (s) -- (i);
-\draw[farr] (i) -- (lk);
-\draw[farr] (lk) -- node[above, lbl]{da} (st);
-\draw[farr] (st.south) |- ($(lk.south)!0.5!(zr.north)$);
-\draw[farr] (lk) -- node[left, lbl]{nu} (zr);
-\draw[farr] (zr) -- node[above, lbl]{da} (zo);
-\draw[farr] (zo) |- (rd);
-\draw[farr] (zr) -- node[right, lbl]{nu} (rd);
-\draw[farr] (rd) -- (xv);
-\draw[farr] (xv) -- (ar);
-\draw[farr] (ar) -- node[above, lbl]{da} (ok);
-\draw[farr] (ok) -- node[above, lbl]{da} (run);
-\draw[farr] (ok) -- node[right, lbl]{nu} (lo);
-\draw[farr] (lo) |- (sp);
-\draw[farr] (run) |- (mx);
-\draw[farr] (ar) -- node[right, lbl]{nu} (hm);
-\draw[farr] (hm) -- (sp);
-\draw[farr] (sp) -- (mx);
-\draw[farr] (mx) -- (d);
-\draw[farr] (d.south) -- ++(0,-0.35) -- ++(-3.9,0) |- (lk.west);
-\end{tikzpicture}
+\includegraphics[width=\textwidth]{figuri/diagrame/diag_org_motor.pdf}
 \caption{Organigrama \texttt{MotorTask} (nucleul 0, perioada 20~ms).}
 \label{fig:org-motor}
 \end{figure}
@@ -518,50 +358,11 @@ Figurile~\ref{fig:org-control}--\ref{fig:org-mici} prezintă organigramele task-
 \centering
 \begin{minipage}[t]{0.5\textwidth}
 \centering
-\begin{tikzpicture}[node distance=3.2mm]
-\tikzset{fproc/.append style={text width=46mm}, fwait/.append style={text width=46mm}, fdec/.append style={text width=26mm}}
-\node[fterm] (s) {Start \texttt{CommandTask}};
-\node[fwait, below=of s] (w) {\cod{xSemaphoreTake(}\\\cod{commandSemaphore, portMAX_DELAY)}};
-\node[fdec, below=of w] (av) {Caracter\\disponibil?};
-\node[fproc, below=of av] (rd) {Citește caracterul};
-\node[fproc, below=of rd, text width=50mm, align=left] (cm) {\texttt{a}: WAIT\_ARM $\rightarrow$ ARM\_REQUEST\\\texttt{s}: LOCKED\\\texttt{h}: LOCKED $\rightarrow$ HOME\_REQUEST\\\texttt{z}: cerere de origine nouă\\\texttt{c}: offset = citirea brută; NVS\\\texttt{r}: offset din \cod{config.h}; șterge NVS};
-\draw[farr] (s) -- (w);
-\draw[farr] (w) -- (av);
-\draw[farr] (av) -- node[right, lbl]{da} (rd);
-\draw[farr] (rd) -- (cm);
-\draw[farr] (cm.south) -- ++(0,-0.3) -- ++(-2.9,0) |- (av.west);
-\draw[farr] (av.east) -- node[above, lbl]{nu} ++(0.5,0) |- (w.east);
-\node[fterm, below=8mm of cm] (cb) {\cod{onUsbReceive}\\\footnotesize (eveniment USB RX)};
-\node[fproc, below=of cb] (g) {\cod{xSemaphoreGive(}\\\cod{commandSemaphore)}};
-\node[fterm, below=of g, text width=16mm] (e) {Return};
-\draw[farr] (cb) -- (g);
-\draw[farr] (g) -- (e);
-\end{tikzpicture}
+\includegraphics{figuri/diagrame/diag_org_command.pdf}
 \end{minipage}%
 \begin{minipage}[t]{0.48\textwidth}
 \centering
-\begin{tikzpicture}[node distance=3.2mm]
-\tikzset{fproc/.append style={text width=46mm}, fwait/.append style={text width=46mm}, fdec/.append style={text width=22mm}}
-\node[fterm] (s) {Start \texttt{TelemetryTask}};
-\node[fwait, below=of s] (w) {\cod{xQueueReceive(}\\\cod{telemetryQueue, ...,}\\\cod{portMAX_DELAY)}};
-\node[fproc, below=of w] (p) {Afișează datele în\\Serial Monitor};
-\draw[farr] (s) -- (w);
-\draw[farr] (w) -- (p);
-\draw[farr] (p.south) -- ++(0,-0.3) -- ++(-2.9,0) |- (w.west);
-\node[fterm, below=10mm of p] (su) {\cod{setup()} (\texttt{loopTask})};
-\node[fproc, below=of su] (in) {USB, I2C, UART; offsetul din NVS;\\verifică \cod{Ts_angle_ms}; cozi, mutex,\\semafor pornire};
-\node[fproc, below=of in] (tk) {Task-uri: motor, control, telemetrie;\\apoi \cod{commandSemaphore}, USB RX\\și \texttt{CommandTask} (ultimul)};
-\node[fdec, below=of tk] (ok) {Totul creat?};
-\node[fproc, right=5mm of ok, text width=16mm] (er) {Mesaj;\\nearmat};
-\node[fwait, below=of ok] (lp) {\cod{loop()}:\\\cod{vTaskDelay(portMAX_DELAY)}};
-\draw[farr] (su) -- (in);
-\draw[farr] (in) -- (tk);
-\draw[farr] (tk) -- (ok);
-\draw[farr] (ok) -- node[right, lbl]{da} (lp);
-\draw[farr] (ok) -- node[above, lbl]{nu} (er);
-\draw[farr] (er) |- (lp);
-\draw[farr] (lp.south) -- ++(0,-0.3) -- ++(-2.9,0) |- (lp.west);
-\end{tikzpicture}
+\includegraphics{figuri/diagrame/diag_org_telemetry.pdf}
 \end{minipage}
 \caption{Organigramele \texttt{CommandTask} (cu funcția apelată la recepția USB), \texttt{TelemetryTask} și ale pornirii.}
 \label{fig:org-mici}

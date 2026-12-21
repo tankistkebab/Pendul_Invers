@@ -1,4 +1,4 @@
-\documentclass[a4paper,DIV=12,numbers=noenddot,bib=totoc]{scrreprt}
+\documentclass[a4paper,DIV=12,numbers=noenddot]{scrreprt}
 
 %pachete standard pentru limba română
 \usepackage[romanian]{babel}
@@ -10,53 +10,16 @@
 
 \usepackage[left=2.5cm,right=2.5cm,top=1.5cm,bottom=1.5cm,includeheadfoot]{geometry}
 
-%adaugare de .pdf
-\usepackage{pdfpages}
 \usepackage{csquotes}
 
 %pachete utile
 \usepackage{amsmath,amssymb}
-\usepackage{mathtools}
-% \usepackage{listings}
-% \definecolor{bgLightGray}{RGB}{235,235,235}     % background
-% \definecolor{colKeywords}{RGB}{127,0,85}		% keyword color
-% \definecolor{colComments}{RGB}{77,109,141}		% comment color
-% \definecolor{colStrings} {RGB}{42,0,255}		% string literal color
-% \definecolor{colLstHL}{RGB}{255,255,153}		% highlight color
-% \definecolor{colNumber}{rgb}{0.50,0.50,0.50}	% line number color
-% %\definecolor{mauve}{rgb}{0.58,0.00,0.82}
-% \lstset{
-% %	frame=tb,									% frame around the source code
-% 	aboveskip=1mm,								% space before the source code
-% 	belowskip=1mm,								% space after the source code
-% 	showstringspaces=false,						% display space char as underscore
-% 	columns=flexible,
-%     captionpos=b,                               % position of the caption (t or b)
-% 	basicstyle={\small\ttfamily\NoAutoSpacing},
-% 	keywordstyle=\color{colKeywords},			% set keyword color
-% 	commentstyle=\color{colComments},			% set comment color
-% 	stringstyle=\color{colStrings},				% set string literal color
-%     backgroundcolor=\color{bgLightGray},		% set background color
-% 	numbers=left,								% line numbering: left, none
-% 	numberstyle=\tiny\color{colNumber},			% line number format
-% 	breaklines=true,
-% 	breakatwhitespace=true,
-%         stepnumber=5,                               %step
-% 	tabsize=3,									% size of tabulation (in chars)
-% 	upquote=true,                               % straight quote character (' instead of ’)
-% }
-\usepackage{capt-of}
-\usepackage{placeins}
-\usepackage{color,xcolor}
+\usepackage{xcolor}
 \definecolor{lg}{gray}{0.95}
 \definecolor{dg}{gray}{0.35}
 \definecolor{gr}{HTML}{007F0E}
 \definecolor{bl}{HTML}{00137F}
 \definecolor{em}{HTML}{088A68}
-
-% Diagrame bloc (arhitectura sistemului, interacțiunea task-urilor)
-\usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,fit}
 
 % Coloane de tabel aliniate la stânga, fără spații mari între cuvinte: L{lățime}
 \usepackage{array}
@@ -71,22 +34,10 @@
     linkcolor=blue,          % color of internal links (change box color with linkbordercolor)
     citecolor=em}        % color of links to bibliography
 
-\usepackage{multirow}
 \usepackage[]{scrlayer-scrpage}
 \pagestyle{scrheadings}
 
-%probetext
-\usepackage{blindtext}
-
-%subfigures
-\usepackage{subfigure}
 \usepackage{float}
-
-
-
-%Bibliografie
-\usepackage[sorting=none, style=numeric]{biblatex}
-\addbibresource{./cls/bibliography.bib}
 
 % aspect și stil pagini
 \parindent0em
@@ -108,11 +59,7 @@
 \renewcommand{\bottomfraction}{1.0}
 \renewcommand{\textfraction}{0.0}
 
-
-\usepackage{lastpage}
 \usepackage{tocbasic}
-%\usetocstyle{classic}depricaded
-%\settocfeature[toc][0]{entryvskip}{0.9em plus .2pt}
 
 \makeatletter
 %redef. paragraph
@@ -123,14 +70,4 @@
 
 %cifre romane
 \newcommand{\rom}[1]{\textsc{\@roman{#1.}}}
-
-\usepackage{minted}
-\usepackage{tcolorbox}
-\definecolor{codecolor}{HTML}{FFC300}
-\tcbuselibrary{skins}
-\tcbuselibrary{most,listingsutf8,minted}
-
-\tcbset{tcbox width=auto,left=1mm,top=1mm,bottom=1mm,
-right=1mm,boxsep=1mm,middle=1pt}
-
 \makeatother

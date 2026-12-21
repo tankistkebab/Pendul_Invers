@@ -1,0 +1,81 @@
+\documentclass[11pt,border=0.5pt]{standalone}
+\usepackage[romanian]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\definecolor{lg}{gray}{0.95}
+\definecolor{dg}{gray}{0.35}
+\definecolor{gr}{HTML}{007F0E}
+\definecolor{bl}{HTML}{00137F}
+\definecolor{em}{HTML}{088A68}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,shapes.geometric,decorations.pathreplacing}
+\newcommand{\cod}[1]{\texttt{\detokenize{#1}}}
+\tikzset{
+    blk/.style={draw=bl!70, rounded corners=3pt, fill=lg, align=center,
+                minimum height=8mm, text width=32mm, font=\small},
+    ipc/.style={draw=em, rounded corners=3pt, fill=em!8, align=center,
+                minimum height=9mm, text width=30mm, font=\small},
+    st/.style={draw=bl!70, rounded corners=6pt, fill=lg, align=center,
+               minimum height=10mm, minimum width=28mm, font=\small},
+    arr/.style={-{Stealth[length=2mm]}, thick, draw=dg},
+    lbl/.style={font=\footnotesize, align=center},
+    % organigrame
+    fterm/.style={draw=bl!70, rounded corners=7pt, fill=bl!10, align=center,
+                  font=\footnotesize, minimum height=6mm, text width=30mm},
+    fproc/.style={draw=bl!70, fill=lg, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fwait/.style={draw=em, very thick, fill=em!12, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fdec/.style={draw=bl!70, fill=white, diamond, aspect=3.2, align=center,
+                 font=\footnotesize, inner sep=0pt, text width=33mm},
+    farr/.style={-{Stealth[length=1.6mm]}, draw=dg},
+    % diagrama de secvență
+    life/.style={draw=bl!70, fill=lg, rounded corners=2pt, align=center,
+                 font=\scriptsize\bfseries, minimum height=7mm, text width=22mm},
+    msg/.style={-{Stealth[length=1.8mm]}, draw=dg},
+    rsp/.style={-{Stealth[length=1.8mm]}, draw=dg, dashed}
+}
+\begin{document}
+\begin{tikzpicture}[node distance=3.2mm]
+\node[fterm] (s) {Start \texttt{ControlTask}};
+\node[fproc, below=of s] (i) {Inițializează momentul de activare};
+\node[fwait, below=of i] (r) {Citește unghiul și starea AS5600\\(I2C, timeout 2~ms/operație)};
+\node[fdec, below=of r] (v) {Citire validă?};
+\node[fproc, right=9mm of v, text width=36mm] (inv) {Resetează filtrul;\\unghi invalid $\Rightarrow$ fără reglare};
+\node[fproc, below=of v] (t) {Calculează $\theta$ (offset citit atomic)\\și $\omega_f$; publică citirea brută};
+\node[fproc, below=of t] (m) {Copie date motor: mutex cu timeout 0;\\date mai vechi de 40~ms = invalide};
+\node[fdec, below=of m] (c4) {Ciclu multiplu de 4?};
+\node[fproc, right=9mm of c4, text width=36mm] (pd) {PID poziție $\rightarrow \theta_{ref}$\\(integrator activ\\doar în ARMED)};
+\node[fproc, below=of c4] (sm) {Verifică protecțiile și starea:\\ARM\_REQUEST $\rightarrow$ ARMED sau LOCKED;\\ARMED și eroare $\rightarrow$ LOCKED};
+\node[fdec, below=of sm] (ar) {Stare ARMED?};
+\node[fproc, right=9mm of ar, text width=36mm] (z) {$a = 0$, $v_{ref} = 0$};
+\node[fproc, below=of ar] (pa) {PD unghi, saturare,\\integrare $\rightarrow v_{ref}$; media lui $\theta$};
+\node[fproc, below=of pa] (q) {Suprascrie \cod{motorQueue}:\\$v_{ref}$, permisiune, moment};
+\node[fdec, below=of q] (c20) {Al 20-lea ciclu?};
+\node[fproc, right=9mm of c20, text width=36mm] (tq) {Suprascrie \cod{telemetryQueue}};
+\node[fwait, below=of c20] (d) {\cod{xTaskDelayUntil}(5~ms);\\dacă a întârziat: depășiri +1};
+\draw[farr] (s) -- (i);
+\draw[farr] (i) -- (r);
+\draw[farr] (r) -- (v);
+\draw[farr] (v) -- node[right, lbl]{da} (t);
+\draw[farr] (v) -- node[above, lbl]{nu} (inv);
+\draw[farr] (inv) |- (m);
+\draw[farr] (t) -- (m);
+\draw[farr] (m) -- (c4);
+\draw[farr] (c4) -- node[above, lbl]{da} (pd);
+\draw[farr] (pd) |- (sm);
+\draw[farr] (c4) -- node[right, lbl]{nu} (sm);
+\draw[farr] (sm) -- (ar);
+\draw[farr] (ar) -- node[right, lbl]{da} (pa);
+\draw[farr] (ar) -- node[above, lbl]{nu} (z);
+\draw[farr] (z) |- (q);
+\draw[farr] (pa) -- (q);
+\draw[farr] (q) -- (c20);
+\draw[farr] (c20) -- node[above, lbl]{da} (tq);
+\draw[farr] (tq) |- (d);
+\draw[farr] (c20) -- node[right, lbl]{nu} (d);
+\draw[farr] (d.south) -- ++(0,-0.35) -- ++(-3.9,0) |- (r.west);
+\end{tikzpicture}
+\end{document}
