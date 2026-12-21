@@ -10,7 +10,8 @@
 
 \usepackage[left=2.5cm,right=2.5cm,top=1.5cm,bottom=1.5cm,includeheadfoot]{geometry}
 
-\usepackage{csquotes}
+% Ghilimele românești fără încărcarea csquotes/etoolbox (compilare mai rapidă)
+\newcommand{\enquote}[1]{„#1”}
 
 %pachete utile
 \usepackage{amsmath,amssymb}
@@ -29,6 +30,9 @@
 % Listă compactă, pentru celule de tabel
 \newenvironment{itemizec}{\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}\setlength{\topsep}{0pt}}{\end{itemize}}
 
+% float trebuie încărcat înainte de hyperref pentru a evita avertismentele de destinații duplicate
+\usepackage{float}
+
 \usepackage{hyperref}
 \hypersetup{colorlinks=true,
     linkcolor=blue,          % color of internal links (change box color with linkbordercolor)
@@ -36,8 +40,6 @@
 
 \usepackage[]{scrlayer-scrpage}
 \pagestyle{scrheadings}
-
-\usepackage{float}
 
 % aspect și stil pagini
 \parindent0em
@@ -59,15 +61,14 @@
 \renewcommand{\bottomfraction}{1.0}
 \renewcommand{\textfraction}{0.0}
 
-\usepackage{tocbasic}
+% Redefinire nativă KOMA-Script pentru \paragraph (compatibilă TeX Live 2026, fără \@startsection)
+\RedeclareSectionCommand[
+  beforeskip=-3.25ex plus -1ex minus -.2ex,
+  afterskip=1.5ex plus .2ex,
+  font=\normalfont\normalsize\bfseries
+]{paragraph}
 
 \makeatletter
-%redef. paragraph
-\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}%
-  {-3.25ex\@plus -1ex \@minus -.2ex}%
-  {1.5ex \@plus .2ex}%
-	{\normalfont\normalsize\bfseries}}
-
 %cifre romane
 \newcommand{\rom}[1]{\textsc{\@roman{#1.}}}
 \makeatother

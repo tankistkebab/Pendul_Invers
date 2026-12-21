@@ -230,32 +230,7 @@ O linie de telemetrie (10~Hz) conține:
     \item starea aplicației, treapta aplicată și confirmările de oprire și de dezactivare (citite direct din variabilele atomice în momentul afișării).
 \end{itemize}
 
-\section{Listarea programului \texttt{final\_4}}\label{sec:listare-final4}
-Fișierele sunt listate în ordinea din tabelul~\ref{tab:module}.
 
-\newcommand{\listare}[1]{\subsection*{\cod{#1}}\addcontentsline{toc}{subsection}{\protect\cod{#1}}\lstinputlisting[language=C++]{cod/final_4/#1}}
-\listare{final_4.ino}
-\listare{config.h}
-\listare{shared.h}
-\listare{shared.cpp}
-\listare{as5600.h}
-\listare{as5600.cpp}
-\listare{mks_driver.h}
-\listare{mks_driver.cpp}
-\listare{safety.h}
-\listare{safety.cpp}
-\listare{tasks.h}
-\listare{control_task.cpp}
-\listare{motor_task.cpp}
-\listare{command_task.cpp}
-\listare{telemetry_task.cpp}
-\listare{system_init.h}
-\listare{system_init.cpp}
-
-\section{Scriptul MATLAB \texttt{Pendulum\_PID.m}}\label{sec:listare-matlab}
-Scriptul de proiectare, nemodificat. Valorile din script diferă de cele din \texttt{final\_4}: $K_{p,\theta}$ 38,17 față de 40,17, $a_{max}$ 6 față de 8~m/s$^2$, $K_{p,x}$ și $K_{d,x}$ 0,08551 și 0,14751 față de 0,07551 și 0,13751; scriptul nu are componentă integrală de poziție (iar la final, comentariul variabilei \cod{T_uart = 0.015} menționează 5~ms în loc de 15~ms). Vezi secțiunea~\ref{sec:model}.
-\lstinputlisting[language=Matlab]{cod/Pendulum_PID.m}
-
-\section{Programul de test \texttt{Test\_AS5600.ino}}\label{sec:listare-as5600}
-Programul folosit pentru verificarea senzorului, a stării magnetului și pentru calibrare.
-\lstinputlisting[language=C++]{cod/Test_AS5600.ino}
+% Listările A.9--A.11 sunt precompilate în figuri/diagrame/anexa_listari.pdf
+% (sursa editabilă: figuri/diagrame/src/anexa_listari.tex; regenerare: figuri/diagrame/rebuild.sh)
+\input{figuri/diagrame/anexa_listari_pages}
