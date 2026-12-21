@@ -78,14 +78,14 @@
 \begin{titlepage}
 	\centering
 	{\scshape\Large  Sem. I \anuniv \par}
-	\vspace{6cm}
+	\vspace{3.2cm}
  \flushleft
 	{\huge\bfseries Proiect PATR\par}
 	{\LARGE\bfseries Proiectarea și implementarea unei aplicații de timp real pentru controlul pendulului invers\par}
-	\vspace{2cm}
+	\vspace{1.2cm}
     {\LARGE\bfseries Echipa: Number One \par}
     {\LARGE\bfseries Data: \today \par}
-	\vspace{2.5cm}
+	\vspace{1.4cm}
 	{\large Componența echipei și contribuția individuală (în \% )\par}
 
 \begin{table}[h]
@@ -101,7 +101,18 @@
   \textbf{Total echipă} & 100\% & 100\% & 100\% & 100\% & & \\ \hline
 \end{tabular}
 \end{table}
-\textit{A -- analiză problemă și concepere soluție, C -- implementare cod, D -- editare documentație, PR -- \enquote{proofreading}, CB -- contribuție individuală totală ({[}\%{]}). Procentele de pe fiecare coloană A, C, D, PR se însumează la 100\% pe echipă; CB este media procentelor individuale de pe coloanele A, C, D, PR.}
+{\footnotesize\textit{A -- analiză problemă și concepere soluție, C -- implementare cod, D -- editare documentație, PR -- \enquote{proofreading}, CB -- contribuție individuală totală ({[}\%{]}). Procentele de pe fiecare coloană A, C, D, PR se însumează la 100\% pe echipă; CB este media procentelor individuale de pe coloanele A, C, D, PR.}\par}
+
+\vspace{0.5cm}
+{\normalsize\textbf{Repartizarea modulelor software în echipă:}\par}
+{\footnotesize
+\begin{itemize}\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}\setlength{\topsep}{3pt}
+    \item \textbf{Rareș MARINESCU:} \texttt{ControlTask} (\cod{control_task.cpp}), arhitectura și structurile comune (\cod{final_4.ino}, \cod{config.h}, \cod{shared.h/.cpp}, \cod{safety.h/.cpp}, \cod{tasks.h}) și integrarea restului aplicației.
+    \item \textbf{Ștefan-Cristian NAE:} \texttt{MotorTask} (\cod{motor_task.cpp}) și driverul serial MKS SERVO42C (\cod{mks_driver.h/.cpp}).
+    \item \textbf{Ștefan-Adrian DINCĂ:} \texttt{TelemetryTask} (\cod{telemetry_task.cpp}) și inițializarea sistemului (\cod{system_init.h/.cpp}).
+    \item \textbf{Tiberiu-Gabriel GEORGESCU:} \texttt{CommandTask} (\cod{command_task.cpp}) și interfața senzorului de unghi AS5600 (\cod{as5600.h/.cpp}).
+\end{itemize}
+}
 \vfill
 	{\large {\itshape Membrii echipei declară că lucrarea respectă toate regulile privind onestitatea academică. În caz de nerespectare a acestora tema va fi notată cu \textbf{0(zero) puncte} }  \par}
 \end{titlepage}

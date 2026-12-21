@@ -32,27 +32,28 @@ Programul se compilează în Arduino IDE pentru placa \enquote{Arduino Nano ESP3
 Programul a fost scris inițial într-un singur fișier, de aproximativ 2250 de linii. Pentru a fi mai ușor de citit și de depanat, a fost împărțit în module (2560 de linii în total, incluzând antetele și comentariile), fără schimbări de comportament; varianta într-un singur fișier a fost păstrată separat (nu este inclusă în arhiva curentă). Fiecare task și fiecare periferic are fișierul lui (tabelul~\ref{tab:module}).
 
 {\footnotesize
+\setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.2}
-\begin{longtable}{|L{0.3\textwidth}|c|L{0.52\textwidth}|}
+\begin{longtable}{|L{0.25\textwidth}|c|L{0.40\textwidth}|L{0.18\textwidth}|}
 \caption{Modulele programului \texttt{final\_4}.}\label{tab:module}\\
 \hline
-\textbf{Fișier} & \textbf{Linii} & \textbf{Conținut} \\ \hline
+\textbf{Fișier} & \textbf{Linii} & \textbf{Conținut} & \textbf{Responsabil} \\ \hline
 \endfirsthead
 \hline
-\textbf{Fișier} & \textbf{Linii} & \textbf{Conținut} \\ \hline
+\textbf{Fișier} & \textbf{Linii} & \textbf{Conținut} & \textbf{Responsabil} \\ \hline
 \endhead
-\cod{final_4.ino} & 55 & Lista modulelor; \cod{setup()} apelează \cod{initSystem}, iar \cod{loop()} blochează task-ul Arduino. \\ \hline
-\cod{config.h} & 229 & Toate constantele: perioade, senzor, filtru, regulatoare, limite, revenire, UART, transmisie, acționare (tabelul~\ref{tab:constante}). \\ \hline
-\cod{shared.h}, \cod{shared.cpp} & 137, 59 & Structurile \cod{MotorCommand}, \cod{MotorData}, \cod{TimingData}, stările aplicației; definițiile cozilor, mutex-ului, semafoarelor și ale variabilelor atomice. \\ \hline
-\cod{as5600.h}, \cod{as5600.cpp} & 7, 43 & Citirea registrelor senzorului de unghi. \\ \hline
-\cod{mks_driver.h}, \cod{mks_driver.cpp} & 24, 209 & Protocolul cu driverul: citirea encoderului, activare, rotire, oprire. \\ \hline
-\cod{safety.h}, \cod{safety.cpp} & 11, 63 & \cod{isPositionSafe} și numele stărilor. \\ \hline
-\cod{tasks.h} & 21 & Declarațiile celor patru task-uri și ale funcției \cod{onUsbReceive}. \\ \hline
-\cod{control_task.cpp} & 643 & \texttt{ControlTask}: bucla de 5~ms (nucleul 1). \\ \hline
-\cod{motor_task.cpp} & 559 & \texttt{MotorTask}: bucla de 20~ms (nucleul 0). \\ \hline
-\cod{command_task.cpp} & 147 & \texttt{CommandTask} și \cod{onUsbReceive}: comenzile și calibrarea unghiului. \\ \hline
-\cod{telemetry_task.cpp} & 86 & \texttt{TelemetryTask}: afișarea. \\ \hline
-\cod{system_init.h}, \cod{system_init.cpp} & 6, 261 & \cod{initSystem}: periferice, offsetul salvat, obiectele FreeRTOS și task-urile. \\ \hline
+\cod{final_4.ino} & 55 & Lista modulelor; \cod{setup()} apelează \cod{initSystem}, iar \cod{loop()} blochează task-ul Arduino. & Rareș Marinescu \\ \hline
+\cod{config.h} & 229 & Toate constantele: perioade, senzor, filtru, regulatoare, limite, revenire, UART, transmisie, acționare (tabelul~\ref{tab:constante}). & Rareș Marinescu \\ \hline
+\cod{shared.h}, \cod{shared.cpp} & 137, 59 & Structurile \cod{MotorCommand}, \cod{MotorData}, \cod{TimingData}, stările aplicației; definițiile cozilor, mutex-ului, semafoarelor și ale variabilelor atomice. & Rareș Marinescu \\ \hline
+\cod{as5600.h}, \cod{as5600.cpp} & 7, 43 & Citirea registrelor senzorului de unghi. & Tiberiu-Gabriel Georgescu \\ \hline
+\cod{mks_driver.h}, \cod{mks_driver.cpp} & 24, 209 & Protocolul cu driverul: citirea encoderului, activare, rotire, oprire. & Ștefan-Cristian Nae \\ \hline
+\cod{safety.h}, \cod{safety.cpp} & 11, 63 & \cod{isPositionSafe} și numele stărilor. & Rareș Marinescu \\ \hline
+\cod{tasks.h} & 21 & Declarațiile celor patru task-uri și ale funcției \cod{onUsbReceive}. & Rareș Marinescu \\ \hline
+\cod{control_task.cpp} & 643 & \texttt{ControlTask}: bucla de 5~ms (nucleul 1). & Rareș Marinescu \\ \hline
+\cod{motor_task.cpp} & 559 & \texttt{MotorTask}: bucla de 20~ms (nucleul 0). & Ștefan-Cristian Nae \\ \hline
+\cod{command_task.cpp} & 147 & \texttt{CommandTask} și \cod{onUsbReceive}: comenzile și calibrarea unghiului. & Tiberiu-Gabriel Georgescu \\ \hline
+\cod{telemetry_task.cpp} & 86 & \texttt{TelemetryTask}: afișarea. & Ștefan-Adrian Dincă \\ \hline
+\cod{system_init.h}, \cod{system_init.cpp} & 6, 261 & \cod{initSystem}: periferice, offsetul salvat, obiectele FreeRTOS și task-urile. & Ștefan-Adrian Dincă \\ \hline
 \end{longtable}
 }
 
