@@ -11,13 +11,6 @@ Avem nevoie de un sistem de operare în timp real pentru a citi senzorii și a c
 
 Sistemul este format dintr-o șină liniară de 750~mm, pe care se deplasează un cărucior. Căruciorul este tras de o curea GT2, acționată de un motor pas cu pas NEMA~17. Motorul este comandat de un driver MKS SERVO42C, care lucrează în buclă închisă cu un encoder magnetic propriu și primește comenzi pe o linie serială (UART)~\cite{mks42c}. Pe cărucior este prins un pendul: o bară de aluminiu de 300~mm, care se rotește liber pe un ax cu rulment. Unghiul pendulului este măsurat de un senzor magnetic AS5600, pe magistrala I2C~\cite{as5600}. Aplicația rulează pe o placă Arduino Nano ESP32, cu FreeRTOS~\cite{nanoesp32,espidf}. Modelul CAD al platformei este prezentat în figura~\ref{fig:cad}.
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.52\textwidth]{figuri/fusion.png}
-\caption{Modelul CAD al platformei (previzualizare din Fusion 360).}
-\label{fig:cad}
-\end{figure}
-
 Aplicația trebuie:
 \begin{lista}
     \item să mențină pendulul în poziția verticală superioară, mișcând căruciorul;
@@ -27,6 +20,13 @@ Aplicația trebuie:
 \end{lista}
 
 Utilizatorul comunică cu aplicația prin Serial Monitor (USB). Comenzile sunt litere: \texttt{a} -- armare (pornirea reglării), \texttt{s} -- oprire, \texttt{h} -- revenirea căruciorului la mijloc, \texttt{z} -- stabilirea mijlocului șinei în poziția curentă, \texttt{c} -- calibrarea senzorului de unghi cu pendulul ținut vertical (valoarea se păstrează și după reset), \texttt{r} -- ștergerea calibrării salvate. Pendulul se ridică manual aproape de verticală înainte de armare; aplicația nu îl ridică singură din poziția de jos. Montajul nu are opritoare sau senzori de capăt de cursă. Alimentarea motorului poate fi întreruptă cu un întrerupător manual.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.52\textwidth]{figuri/fusion.png}
+\caption{Modelul CAD al platformei (previzualizare din Fusion 360).}
+\label{fig:cad}
+\end{figure}
 
 \section{Condiții de bună funcționare}\label{sec:conditii}
 
@@ -137,11 +137,9 @@ O citire de poziție urmată de o comandă de viteză ocupă cel puțin 4,7~ms, 
 d_{stop} = \frac{v^2}{2\,a_{fr}} + |v|\,t_{lat},
 \end{equation}
 \begin{equation}\label{eq:blocare}
-\begin{aligned}
-\text{blocare dacă}\quad &|x| \ge x_{lim}
-\quad\text{sau}\quad (v>0 \;\text{și}\; x + d_{stop} \ge x_{lim}) \\
-&\text{sau}\quad (v<0 \;\text{și}\; x - d_{stop} \le -x_{lim}).
-\end{aligned}
+\text{blocare dacă}\;\; |x| \ge x_{lim}
+\;\text{ sau }\; (v>0 \;\text{și}\; x + d_{stop} \ge x_{lim})
+\;\text{ sau }\; (v<0 \;\text{și}\; x - d_{stop} \le -x_{lim}).
 \end{equation}
 
 Valorile folosite sunt:

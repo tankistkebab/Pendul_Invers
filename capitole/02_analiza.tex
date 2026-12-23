@@ -36,18 +36,30 @@ Liniarizată în jurul verticalei superioare, ecuația devine $\ddot\theta = (g\
 
 \subsection{Structura în cascadă}
 
-Reglarea are două bucle (figura~\ref{fig:cascada}). Bucla exterioară, la 50~Hz, este un regulator PID de poziție, care calculează unghiul la care trebuie ținut pendulul ($\theta_{ref}$): ca să aducă înapoi căruciorul spre mijloc, pendulul trebuie înclinat puțin spre mijloc. Bucla interioară, la 200~Hz, este un regulator PD de unghi, care calculează accelerația căruciorului. Accelerația este integrată într-o viteză de referință, trimisă driverului. În ciclurile în care rulează amândouă, regulatorul de poziție este calculat primul.
+Reglarea are două bucle (figura~\ref{fig:cascada}). Bucla exterioară, la 50~Hz, este un regulator PD de poziție, care calculează unghiul la care trebuie ținut pendulul ($\theta_{ref}$): ca să aducă înapoi căruciorul spre mijloc, pendulul trebuie înclinat puțin spre mijloc. Bucla interioară, la 200~Hz, este un regulator PD de unghi, care calculează accelerația căruciorului. Accelerația este integrată într-o viteză de referință, trimisă driverului. În ciclurile în care rulează amândouă, regulatorul de poziție este calculat primul.
 
 \begin{figure}[H]
 \centering
-\includegraphics{figuri/diagrame/diag_cascada.pdf}
+\begin{tikzpicture}[node distance=6mm and 7mm]
+\node[blk, text width=26mm] (p) {PD poziție\\$T_x = 20$~ms};
+\node[blk, text width=26mm, right=of p] (a) {PD unghi\\$T_\theta = 5$~ms};
+\node[blk, text width=26mm, right=of a] (v) {Integrare și\\limitare $\rightarrow v_{ref}$};
+\node[blk, text width=26mm, below=of v] (m) {Driver + motor\\(UART)};
+\node[blk, text width=26mm, below=of a] (s) {Cărucior +\\pendul};
+\draw[arr] (p) -- node[above, lbl]{$\theta_{ref}$} (a);
+\draw[arr] (a) -- node[above, lbl]{$a$} (v);
+\draw[arr] (v) -- (m);
+\draw[arr] (m) -- (s);
+\draw[arr] (s.west) -| node[below=1pt, pos=0.45, lbl]{$x,\ \hat v$ (encoder motor)} (p.south);
+\draw[arr] (s.north) -- node[right, lbl]{$\theta,\ \omega_f$ (AS5600)} (a.south);
+\end{tikzpicture}
 \caption{Reglarea în cascadă.}
 \label{fig:cascada}
 \end{figure}
 
 \subsection{Regulatoarele}
 
-Regulatorul de unghi este de tip PD (proporțional-derivativ), iar regulatorul de poziție este de tip PID (proporțional-integral-derivativ).
+Ambele regulatoare sunt de tip PD (proporțional-derivativ); regulatorul de poziție are în plus o componentă integrală.
 
 \paragraph{Regulatorul de unghi.}
 Rulează la fiecare 5~ms și calculează accelerația căruciorului:
@@ -88,7 +100,7 @@ Regulatoarele folosesc și două viteze care nu sunt măsurate direct: viteza un
 \begin{tabular}{|L{0.24\textwidth}|L{0.68\textwidth}|}
 \hline
 \textbf{Agent} & \textbf{Activități} \\ \hline
-Utilizatorul & Aduce căruciorul la mijloc, ridică pendulul, trimite comenzile \texttt{a}, \texttt{s}, \texttt{h}, \texttt{z}, \texttt{c}, \texttt{r} din Serial Monitor, urmărește telemetria, acționează întrerupătorul de pe alimentarea motorului. \\ \hline
+Utilizatorul & Aduce căruciorul la mijloc, ridică pendulul, trimite comenzile \texttt{a}, \texttt{s}, \texttt{h}, \texttt{z} din Serial Monitor, urmărește telemetria, acționează întrerupătorul de pe alimentarea motorului. \\ \hline
 Senzorul AS5600 & Furnizează la cerere, pe I2C, unghiul brut și starea magnetului. \\ \hline
 Driverul MKS SERVO42C & Răspunde pe UART cu poziția encoderului; execută comenzile de viteză, oprire și activare/dezactivare a bobinelor și le confirmă. \\ \hline
 \texttt{ControlTask} & Citește unghiul, calculează regulatoarele, verifică protecțiile, decide armarea și publică comanda de viteză și datele de afișare. \\ \hline
@@ -104,7 +116,21 @@ Comportamentul aplicației este descris de o mașină de stări comună tuturor 
 
 \begin{figure}[H]
 \centering
-\includegraphics{figuri/diagrame/diag_stari.pdf}
+\begin{tikzpicture}[font=\small]
+\node[st] (w) at (0,0)    {WAIT\_ARM\\\footnotesize motor oprit};
+\node[st] (a) at (8,0)    {ARMED\\\footnotesize reglare activă};
+\node[st] (l) at (8,-4.2) {LOCKED\\\footnotesize oprit, bobine libere};
+\node[st] (h) at (0,-4.2) {HOMING\\\footnotesize revenire la $x=0$};
+\draw[arr] (-2.4,0) -- (w.west);
+\node[lbl, above] at (-2.0,0) {pornire};
+\draw[arr] (w) -- node[above, lbl]{\texttt{a} și condiții îndeplinite,\\$|\theta| \le 10^\circ$} (a);
+\draw[arr] (a) -- node[right, lbl]{eroare, $|\theta| > \theta_{max}$,\\limită de cursă sau \texttt{s}} (l);
+\draw[arr] ($(w.south east)+(-0.25,0)$) -- node[below, sloped, lbl, pos=0.45]{\texttt{a} fără condiții sau \texttt{s}} ($(l.north west)+(-0.05,0)$);
+\draw[arr] (l.west) to[bend left=10] node[below, lbl]{\texttt{h}} (h.east);
+\draw[arr] (h.east) to[bend left=10] node[above, lbl]{eroare sau \texttt{s}} (l.west);
+\draw[arr] (h) -- node[left, lbl]{$|x| \le 1$~mm} (w);
+\draw[{Stealth[length=2mm]}-, thick, draw=dg] ($(w.south east)+(0.25,0)$) -- node[above, sloped, lbl, pos=0.55]{\texttt{z}} ($(l.north west)+(0.45,0)$);
+\end{tikzpicture}
 \caption{Mașina de stări. Stările intermediare ARM\_REQUEST (după \texttt{a}) și HOME\_REQUEST (după \texttt{h}) durează cel mult un ciclu și nu sunt desenate.}
 \label{fig:stari}
 \end{figure}

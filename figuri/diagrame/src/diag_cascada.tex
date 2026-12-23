@@ -39,7 +39,7 @@
 }
 \begin{document}
 \begin{tikzpicture}[node distance=6mm and 7mm]
-\node[blk, text width=26mm] (p) {PID poziție\\$T_x = 20$~ms};
+\node[blk, text width=26mm] (p) {PD poziție\\$T_x = 20$~ms};
 \node[blk, text width=26mm, right=of p] (a) {PD unghi\\$T_\theta = 5$~ms};
 \node[blk, text width=26mm, right=of a] (v) {Integrare și\\limitare $\rightarrow v_{ref}$};
 \node[blk, text width=26mm, below=of v] (m) {Driver + motor\\(UART)};
