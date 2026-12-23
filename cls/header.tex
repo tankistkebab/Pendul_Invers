@@ -1,0 +1,74 @@
+\documentclass[a4paper,DIV=12,numbers=noenddot]{scrreprt}
+
+%pachete standard pentru limba română
+\usepackage[romanian]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+% An universitar -- se modifică într-un singur loc (pagina de titlu + antet)
+\newcommand{\anuniv}{2026-2027}
+
+\usepackage[left=2.5cm,right=2.5cm,top=1.5cm,bottom=1.5cm,includeheadfoot]{geometry}
+
+% Ghilimele românești fără încărcarea csquotes/etoolbox (compilare mai rapidă)
+\newcommand{\enquote}[1]{„#1”}
+
+%pachete utile
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\definecolor{lg}{gray}{0.95}
+\definecolor{dg}{gray}{0.35}
+\definecolor{gr}{HTML}{007F0E}
+\definecolor{bl}{HTML}{00137F}
+\definecolor{em}{HTML}{088A68}
+
+% Coloane de tabel aliniate la stânga, fără spații mari între cuvinte: L{lățime}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+% Tabele care se pot rupe pe mai multe pagini (e.g., baremul)
+\usepackage{longtable}
+% Listă compactă, pentru celule de tabel
+\newenvironment{itemizec}{\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}\setlength{\topsep}{0pt}}{\end{itemize}}
+
+% float trebuie încărcat înainte de hyperref pentru a evita avertismentele de destinații duplicate
+\usepackage{float}
+
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,
+    linkcolor=blue,          % color of internal links (change box color with linkbordercolor)
+    citecolor=em}        % color of links to bibliography
+
+\usepackage[]{scrlayer-scrpage}
+\pagestyle{scrheadings}
+
+% aspect și stil pagini
+\parindent0em
+\parskip0.5em
+\clearpairofpagestyles
+%antet
+\ihead[\textsf{PATR Proiect \anuniv}]{\textsf{PATR Proiect \anuniv}}
+\chead[]{}
+\ohead[]{\textsf{\headmark}}
+%\setheadsepline{0.5pt}
+
+%subsol
+%\setfootsepline{0.5pt}
+\ifoot[]{}
+\cfoot[]{}
+\ofoot[\pagemark]{\pagemark}
+
+\renewcommand{\topfraction}{1.0}
+\renewcommand{\bottomfraction}{1.0}
+\renewcommand{\textfraction}{0.0}
+
+% Redefinire nativă KOMA-Script pentru \paragraph (compatibilă TeX Live 2026, fără \@startsection)
+\RedeclareSectionCommand[
+  beforeskip=-3.25ex plus -1ex minus -.2ex,
+  afterskip=1.5ex plus .2ex,
+  font=\normalfont\normalsize\bfseries
+]{paragraph}
+
+\makeatletter
+%cifre romane
+\newcommand{\rom}[1]{\textsc{\@roman{#1.}}}
+\makeatother

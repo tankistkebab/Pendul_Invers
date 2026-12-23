@@ -1,0 +1,56 @@
+\documentclass[11pt,border=0.5pt]{standalone}
+\usepackage[romanian]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\definecolor{lg}{gray}{0.95}
+\definecolor{dg}{gray}{0.35}
+\definecolor{gr}{HTML}{007F0E}
+\definecolor{bl}{HTML}{00137F}
+\definecolor{em}{HTML}{088A68}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,shapes.geometric,decorations.pathreplacing}
+\newcommand{\cod}[1]{\texttt{\detokenize{#1}}}
+\tikzset{
+    blk/.style={draw=bl!70, rounded corners=3pt, fill=lg, align=center,
+                minimum height=8mm, text width=32mm, font=\small},
+    ipc/.style={draw=em, rounded corners=3pt, fill=em!8, align=center,
+                minimum height=9mm, text width=30mm, font=\small},
+    st/.style={draw=bl!70, rounded corners=6pt, fill=lg, align=center,
+               minimum height=10mm, minimum width=28mm, font=\small},
+    arr/.style={-{Stealth[length=2mm]}, thick, draw=dg},
+    lbl/.style={font=\footnotesize, align=center},
+    % organigrame
+    fterm/.style={draw=bl!70, rounded corners=7pt, fill=bl!10, align=center,
+                  font=\footnotesize, minimum height=6mm, text width=30mm},
+    fproc/.style={draw=bl!70, fill=lg, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fwait/.style={draw=em, very thick, fill=em!12, align=center, font=\footnotesize,
+                  minimum height=6mm, text width=52mm, inner sep=2pt},
+    fdec/.style={draw=bl!70, fill=white, diamond, aspect=3.2, align=center,
+                 font=\footnotesize, inner sep=0pt, text width=33mm},
+    farr/.style={-{Stealth[length=1.6mm]}, draw=dg},
+    % diagrama de secvență
+    life/.style={draw=bl!70, fill=lg, rounded corners=2pt, align=center,
+                 font=\scriptsize\bfseries, minimum height=7mm, text width=22mm},
+    msg/.style={-{Stealth[length=1.8mm]}, draw=dg},
+    rsp/.style={-{Stealth[length=1.8mm]}, draw=dg, dashed}
+}
+\begin{document}
+\begin{tikzpicture}[font=\small]
+\node[st] (w) at (0,0)    {WAIT\_ARM\\\footnotesize motor oprit};
+\node[st] (a) at (8,0)    {ARMED\\\footnotesize reglare activă};
+\node[st] (l) at (8,-4.2) {LOCKED\\\footnotesize oprit, bobine libere};
+\node[st] (h) at (0,-4.2) {HOMING\\\footnotesize revenire la $x=0$};
+\draw[arr] (-2.4,0) -- (w.west);
+\node[lbl, above] at (-2.0,0) {pornire};
+\draw[arr] (w) -- node[above, lbl]{\texttt{a} și condiții îndeplinite,\\$|\theta| \le 10^\circ$} (a);
+\draw[arr] (a) -- node[right, lbl]{eroare, $|\theta| > \theta_{max}$,\\limită de cursă sau \texttt{s}} (l);
+\draw[arr] ($(w.south east)+(-0.25,0)$) -- node[below, sloped, lbl, pos=0.45]{\texttt{a} fără condiții sau \texttt{s}} ($(l.north west)+(-0.05,0)$);
+\draw[arr] (l.west) to[bend left=10] node[below, lbl]{\texttt{h}} (h.east);
+\draw[arr] (h.east) to[bend left=10] node[above, lbl]{eroare sau \texttt{s}} (l.west);
+\draw[arr] (h) -- node[left, lbl]{$|x| \le 1$~mm} (w);
+\draw[{Stealth[length=2mm]}-, thick, draw=dg] ($(w.south east)+(0.25,0)$) -- node[above, sloped, lbl, pos=0.55]{\texttt{z}} ($(l.north west)+(0.45,0)$);
+\end{tikzpicture}
+\end{document}

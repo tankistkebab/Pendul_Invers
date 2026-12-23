@@ -1,0 +1,123 @@
+
+\input{./cls/header}%Format, ,pachete utile,tc. pentru utilizatorii experimentați
+%Template pentru tema de casă la PATR
+%Autor: Daniel IOAN, ACSE, UPB, daniel_mihail.ioan@upb.ro
+% după un template al lui Falk Wittel, ETH Zürich; fwittel@ethz.ch via overleaf.com
+%Last edit: Semestrul I 2026-2027 (anul universitar se modifică în cls/header.tex, macro-ul \anuniv)
+
+% ------------------------------------------------------------
+% Adăugiri ale echipei (antetul cls/header.tex este cel din template, nemodificat)
+% ------------------------------------------------------------
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+\tikzset{blk/.style={draw, rectangle, align=center}, arr/.style={->}, lbl/.style={font=\small, align=center}}
+
+\lstdefinestyle{cod}{
+    basicstyle=\ttfamily\scriptsize,
+    numbers=left,
+    numberstyle=\tiny\color{dg},
+    numbersep=6pt,
+    breaklines=false,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    tabsize=4,
+    frame=single,
+    rulecolor=\color{black!20},
+    backgroundcolor=\color{lg},
+    commentstyle=\color{gr},
+    keywordstyle=\color{bl}\bfseries,
+    stringstyle=\color{dg},
+    language=C++
+}
+\lstset{style=cod}
+
+% Evită depășirea marginii de către identificatorii lungi din cod.
+\emergencystretch=3em
+
+% Identificator din cod (permite caracterul _ fără escape).
+\newcommand{\cod}[1]{\texttt{\detokenize{#1}}}
+
+% Informație care trebuie completată de echipă după teste / măsurători.
+\newcommand{\decompletat}[1]{\textcolor{red}{\textbf{[De completat: #1]}}}
+
+% Liste compacte în text.
+\newenvironment{lista}{\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}}{\end{itemize}}
+\newenvironment{pasi}{\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}}{\end{enumerate}}
+
+\begin{document}
+
+% Pagina de titlu
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+	\centering
+	{\scshape\Large  Sem. I \anuniv \par}
+	\vspace{3.2cm}
+ \flushleft
+	{\huge\bfseries Proiect PATR\par}
+	{\LARGE\bfseries Proiectarea și implementarea unei aplicații de timp real pentru controlul pendulului invers\par}
+	\vspace{1.2cm}
+    {\LARGE\bfseries Echipa: Number One \par}
+    {\LARGE\bfseries Data: \today \par}
+	\vspace{1.4cm}
+	{\large Componența echipei și contribuția individuală (în \% )\par}
+
+\begin{table}[h]
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{|l|c|c|c|c|c|l|}\hline
+  Membrii & A & C & D & PR & CB & e-mail \\
+\hline
+ Rareș MARINESCU & 55\% & 35\% & 35\% & 25\% & 37.5\% & rares.marinescu2802@stud.acs.upb.ro \\ \hline
+ Ștefan-Cristian NAE & 15\% & 20\% & 10\% & to do &  & stefan\_cristian.nae@stud.acs.upb.ro \\ \hline
+ Ștefan-Adrian DINCĂ & 15\% & 15\% & 40\% & to do &  & stefan.dinca1905@stud.acs.upb.ro \\ \hline
+ Tiberiu-Gabriel GEORGESCU & 15\% & 30\% & 15\% & to do &  & tiberiu.georgescu05@stud.acs.upb.ro \\ \hline
+  \textbf{Total echipă} & 100\% & 100\% & 100\% & 25\% & & \\ \hline
+\end{tabular}
+\end{table}
+{\footnotesize\textit{A -- analiză problemă și concepere soluție, C -- implementare cod, D -- editare documentație, PR -- \enquote{proofreading}, CB -- contribuție individuală totală ({[}\%{]}). Procentele de pe fiecare coloană A, C, D, PR se însumează la 100\% pe echipă; CB este media procentelor individuale de pe coloanele A, C, D, PR.}\par}
+
+\vspace{0.5cm}
+{\normalsize\textbf{Repartizarea modulelor software în echipă:}\par}
+{\footnotesize
+\begin{itemize}\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}\setlength{\topsep}{3pt}
+    \item \textbf{Rareș MARINESCU:} \texttt{ControlTask} (\cod{control_task.cpp}), arhitectura și structurile comune (\cod{final_4.ino}, \cod{config.h}, \cod{shared.h/.cpp}, \cod{safety.h/.cpp}, \cod{tasks.h}) și integrarea restului aplicației.
+    \item \textbf{Ștefan-Cristian NAE:} \texttt{MotorTask} (\cod{motor_task.cpp}) și driverul serial MKS SERVO42C (\cod{mks_driver.h/.cpp}).
+    \item \textbf{Ștefan-Adrian DINCĂ:} \texttt{TelemetryTask} (\cod{telemetry_task.cpp}) și inițializarea sistemului (\cod{system_init.h/.cpp}).
+    \item \textbf{Tiberiu-Gabriel GEORGESCU:} \texttt{CommandTask} (\cod{command_task.cpp}) și interfața senzorului de unghi AS5600 (\cod{as5600.h/.cpp}).
+\end{itemize}
+}
+
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\pagenumbering{Roman}
+
+% Cuprins
+ \setcounter{tocdepth}{2}
+ \tableofcontents
+ \clearpage
+
+% Capitole
+\setlength{\parskip}{0.6em}
+\pagenumbering{arabic}
+
+\input{capitole/01_introducere}
+\input{capitole/02_analiza}
+\input{capitole/03_arhitectura}
+\input{capitole/04_testare}
+
+% Bibliografie (echivalent direct al cls/bibliography.bib, fără biber pentru compilare rapidă în Overleaf)
+\begin{thebibliography}{9}
+\bibitem{boubaker2013} Olfa Boubaker, \enquote{The Inverted Pendulum Benchmark in Nonlinear Control Theory: A Survey}, în \textit{International Journal of Advanced Robotic Systems} 10.5 (2013), p.~233.
+\bibitem{astrom2000} Karl Johan \AA str\"om și Katsuhisa Furuta, \enquote{Swinging up a pendulum by energy control}, în \textit{Automatica} 36.2 (2000), pp.~287--295.
+\bibitem{liu2000} Jane W.~S. Liu, \textit{Real-Time Systems}, Upper Saddle River, NJ: Prentice Hall, 2000.
+\bibitem{mks42c} Makerbase, \textit{MKS SERVO42C -- documentație și protocol UART}, URL: \url{https://github.com/makerbase-mks/MKS-SERVO42C}.
+\bibitem{as5600} ams OSRAM, \textit{AS5600 -- 12-bit programmable contactless potentiometer}, Fișă tehnică.
+\bibitem{nanoesp32} Arduino, \textit{Arduino Nano ESP32 -- documentație}, URL: \url{https://docs.arduino.cc/hardware/nano-esp32}.
+\bibitem{espidf} Espressif Systems, \textit{ESP-IDF Programming Guide -- FreeRTOS (ESP32-S3)}, URL: \url{https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/system/freertos.html}.
+\end{thebibliography}
+
+\end{document}

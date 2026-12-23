@@ -1,0 +1,73 @@
+\documentclass[11pt,numbers=noenddot]{scrreprt}
+\usepackage[romanian]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+% Textwidth exact 455.244pt (+22pt stânga pentru numerele de linie și +2pt dreapta),
+% înălțime 670pt < \textheight (674.69pt) pentru a evita orice pagină goală.
+\usepackage[paperwidth=479.25pt,paperheight=670pt,left=22pt,right=2pt,top=0pt,bottom=0pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\definecolor{lg}{gray}{0.95}
+\definecolor{dg}{gray}{0.35}
+\definecolor{gr}{HTML}{007F0E}
+\definecolor{bl}{HTML}{00137F}
+\definecolor{em}{HTML}{088A68}
+\usepackage{listings}
+\lstdefinestyle{cod}{
+    basicstyle=\ttfamily\scriptsize,
+    numbers=left,
+    numberstyle=\tiny\color{dg},
+    numbersep=6pt,
+    breaklines=false,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    tabsize=4,
+    frame=single,
+    rulecolor=\color{black!20},
+    backgroundcolor=\color{lg},
+    commentstyle=\color{gr},
+    keywordstyle=\color{bl}\bfseries,
+    stringstyle=\color{dg},
+    language=C++
+}
+\lstset{style=cod}
+\newcommand{\cod}[1]{\texttt{\detokenize{#1}}}
+\pagestyle{empty}
+\parindent0em
+\setlength{\parskip}{0.6em}
+\begin{document}
+\appendix
+\setcounter{chapter}{1}
+\renewcommand{\thechapter}{A}
+\setcounter{section}{8}
+\section{Listarea programului \texttt{final\_4}}\label{sec:listare-final4}
+Fișierele sunt listate în ordinea din tabelul~A.2.
+
+\newcommand{\listare}[1]{\subsection*{\cod{#1}}\addcontentsline{toc}{subsection}{\protect\cod{#1}}\lstinputlisting[language=C++]{cod/final_4/#1}}
+\listare{final_4.ino}
+\listare{config.h}
+\listare{shared.h}
+\listare{shared.cpp}
+\listare{as5600.h}
+\listare{as5600.cpp}
+\listare{mks_driver.h}
+\listare{mks_driver.cpp}
+\listare{safety.h}
+\listare{safety.cpp}
+\listare{tasks.h}
+\listare{control_task.cpp}
+\listare{motor_task.cpp}
+\listare{command_task.cpp}
+\listare{telemetry_task.cpp}
+\listare{system_init.h}
+\listare{system_init.cpp}
+
+\section{Scriptul MATLAB \texttt{Pendulum\_PID.m}}\label{sec:listare-matlab}
+Scriptul de proiectare, nemodificat. Valorile din script diferă de cele din \texttt{final\_4}: $K_{p,\theta}$ 38,17 față de 40,17, $a_{max}$ 6 față de 8~m/s$^2$, $K_{p,x}$ și $K_{d,x}$ 0,08551 și 0,14751 față de 0,07551 și 0,13751; scriptul nu are componentă integrală de poziție (iar la final, comentariul variabilei \cod{T_uart = 0.015} menționează 5~ms în loc de 15~ms). Vezi secțiunea~2.1.
+\lstinputlisting[language=Matlab]{cod/Pendulum_PID.m}
+
+\section{Programul de test \texttt{Test\_AS5600.ino}}\label{sec:listare-as5600}
+Programul folosit pentru verificarea senzorului, a stării magnetului și pentru calibrare.
+\lstinputlisting[language=C++]{cod/Test_AS5600.ino}
+\end{document}

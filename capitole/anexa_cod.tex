@@ -1,0 +1,236 @@
+\chapter{Codul sursă}\label{app:cod}\markright{\thechapter~Codul sursă}
+
+Anexa conține tot ce ține de cod:
+\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+    \item structura programului;
+    \item constantele;
+    \item protocolul serial cu driverul;
+    \item conversiile implementate;
+    \item listările complete ale programelor.
+\end{itemize}
+
+\section{Fișierele și compilarea}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\caption{Fișierele de cod incluse.}
+\begin{tabular}{|l|L{0.62\textwidth}|}
+\hline
+\textbf{Fișier} & \textbf{Conținut} \\ \hline
+\texttt{cod/final\_4/} & Aplicația FreeRTOS completă, împărțită în module (tabelul~\ref{tab:module}, secțiunea~\ref{sec:listare-final4}). \\ \hline
+\texttt{cod/Pendulum\_PID.m} & Scriptul MATLAB cu parametrii modelului și ai regulatoarelor (secțiunea~\ref{sec:listare-matlab}). \\ \hline
+\texttt{cod/Test\_AS5600.ino} & Programul de test pentru senzor (secțiunea~\ref{sec:listare-as5600}). \\ \hline
+\end{tabular}
+\end{table}
+
+Programul se compilează în Arduino IDE pentru placa \enquote{Arduino Nano ESP32} (pachetul \enquote{Arduino ESP32 Boards} 2.0.18-arduino.5, identificator \cod{arduino:esp32:nano_nora}, în modul USB implicit USB-OTG/TinyUSB, necesar pentru evenimentul \cod{ARDUINO_USB_CDC_RX_EVENT}). Toate fișierele din \texttt{cod/final\_4/} se pun în același folder, numit \texttt{final\_4}, și se deschide \texttt{final\_4.ino}; Arduino IDE compilează automat celelalte fișiere ca tab-uri ale proiectului. Nu folosește biblioteci externe: FreeRTOS, \cod{Wire}, \cod{Preferences} și \cod{std::atomic} fac parte din pachetul plăcii, respectiv din compilator. Înainte de încărcarea programului, alimentarea motorului se întrerupe din întrerupătorul manual.
+
+\section{Organizarea programului \texttt{final\_4}}
+
+Programul a fost scris inițial într-un singur fișier, de aproximativ 2250 de linii. Pentru a fi mai ușor de citit și de depanat, a fost împărțit în module (2560 de linii în total, incluzând antetele și comentariile), fără schimbări de comportament; varianta într-un singur fișier a fost păstrată separat (nu este inclusă în arhiva curentă). Fiecare task și fiecare periferic are fișierul lui (tabelul~\ref{tab:module}).
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|L{0.25\textwidth}|c|L{0.40\textwidth}|L{0.18\textwidth}|}
+\caption{Modulele programului \texttt{final\_4}.}\label{tab:module}\\
+\hline
+\textbf{Fișier} & \textbf{Linii} & \textbf{Conținut} & \textbf{Responsabil} \\ \hline
+\endfirsthead
+\hline
+\textbf{Fișier} & \textbf{Linii} & \textbf{Conținut} & \textbf{Responsabil} \\ \hline
+\endhead
+\cod{final_4.ino} & 55 & Lista modulelor; \cod{setup()} apelează \cod{initSystem}, iar \cod{loop()} blochează task-ul Arduino. & Rareș Marinescu \\ \hline
+\cod{config.h} & 229 & Toate constantele: perioade, senzor, filtru, regulatoare, limite, revenire, UART, transmisie, acționare (tabelul~\ref{tab:constante}). & Rareș Marinescu \\ \hline
+\cod{shared.h}, \cod{shared.cpp} & 137, 59 & Structurile \cod{MotorCommand}, \cod{MotorData}, \cod{TimingData}, stările aplicației; definițiile cozilor, mutex-ului, semafoarelor și ale variabilelor atomice. & Rareș Marinescu \\ \hline
+\cod{as5600.h}, \cod{as5600.cpp} & 7, 43 & Citirea registrelor senzorului de unghi. & Tiberiu-Gabriel Georgescu \\ \hline
+\cod{mks_driver.h}, \cod{mks_driver.cpp} & 24, 209 & Protocolul cu driverul: citirea encoderului, activare, rotire, oprire. & Ștefan-Cristian Nae \\ \hline
+\cod{safety.h}, \cod{safety.cpp} & 11, 63 & \cod{isPositionSafe} și numele stărilor. & Rareș Marinescu \\ \hline
+\cod{tasks.h} & 21 & Declarațiile celor patru task-uri și ale funcției \cod{onUsbReceive}. & Rareș Marinescu \\ \hline
+\cod{control_task.cpp} & 643 & \texttt{ControlTask}: bucla de 5~ms (nucleul 1). & Rareș Marinescu \\ \hline
+\cod{motor_task.cpp} & 559 & \texttt{MotorTask}: bucla de 20~ms (nucleul 0). & Ștefan-Cristian Nae \\ \hline
+\cod{command_task.cpp} & 147 & \texttt{CommandTask} și \cod{onUsbReceive}: comenzile și calibrarea unghiului. & Tiberiu-Gabriel Georgescu \\ \hline
+\cod{telemetry_task.cpp} & 86 & \texttt{TelemetryTask}: afișarea. & Ștefan-Adrian Dincă \\ \hline
+\cod{system_init.h}, \cod{system_init.cpp} & 6, 261 & \cod{initSystem}: periferice, offsetul salvat, obiectele FreeRTOS și task-urile. & Ștefan-Adrian Dincă \\ \hline
+\end{longtable}
+}
+
+\section{Constantele}
+
+{\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|L{0.36\textwidth}|L{0.2\textwidth}|L{0.34\textwidth}|}
+\caption{Constantele din \texttt{config.h}.}\label{tab:constante}\\
+\hline
+\textbf{Constantă} & \textbf{Valoare} & \textbf{Semnificație} \\ \hline
+\endfirsthead
+\hline
+\textbf{Constantă} & \textbf{Valoare} & \textbf{Semnificație} \\ \hline
+\endhead
+\multicolumn{3}{|l|}{\textit{Temporizare}} \\ \hline
+\cod{Ts_angle_ms}, \cod{Ts_angle} & 5~ms & Perioada buclei de unghi \\ \hline
+\cod{Ts_position_ms} & 20~ms & Perioada task-ului motorului \\ \hline
+\multicolumn{3}{|l|}{\textit{Senzorul AS5600}} \\ \hline
+\cod{AS5600_ADDRESS} & 0x36 & Adresa I2C \\ \hline
+\cod{RAW_ANGLE_REG}, \cod{STATUS_REG} & 0x0C, 0x0B & Registrele de unghi și de stare \\ \hline
+\cod{encoderCounts} & 4096 & Valori pe rotație \\ \hline
+\cod{angleOffset} & 1089 & Valoarea pentru verticala superioară, folosită dacă nu există o calibrare salvată cu \texttt{c} \\ \hline
+\cod{tau_filter}, \cod{alpha} & 20~ms, 0,221199 & Filtrul vitezei unghiulare \\ \hline
+\multicolumn{3}{|l|}{\textit{Regulatoare}} \\ \hline
+\cod{Kp_angle}, \cod{Kd_angle} & 40,17138~m/(s$^2\cdot$rad); 4,72690~m/(s$\cdot$rad) & PD de unghi \\ \hline
+\cod{a_max} & 8~m/s$^2$ & Accelerația maximă \\ \hline
+\cod{Kp_pos}, \cod{Kd_pos} & 0,07551~rad/m; 0,13751~rad$\cdot$s/m & PID de poziție, componentele P și D \\ \hline
+\cod{Ki_pos} & 0,02~rad/(m$\cdot$s) & Componenta integrală a regulatorului de poziție \\ \hline
+\cod{Ts_position} & 0,020~s & Perioada regulatorului de poziție (pasul integratorului) \\ \hline
+\cod{thetaI_max} & $2^\circ$ & Limita contribuției integratorului \\ \hline
+\cod{xRef} & 0~m & Poziția de referință \\ \hline
+\cod{thetaRef_max} & $3^\circ$ & Limita referinței unghiulare \\ \hline
+\multicolumn{3}{|l|}{\textit{Limite}} \\ \hline
+\cod{theta_max} & $0{,}75\arctan(a_{max}/g) \approx 29{,}4^\circ$ & Unghiul maxim de reglare \\ \hline
+\cod{thetaArm_max} & $10^\circ$ & Unghiul maxim la armare \\ \hline
+\cod{x_half} & 0,260~m & Jumătatea cursei utile (măsurată: 272 și 282~mm) \\ \hline
+\cod{x_margin} & 0,020~m & Marginea față de capăt \\ \hline
+\cod{a_brake} & 4~m/s$^2$ & Decelerația presupusă la oprire \\ \hline
+\cod{t_latency} & 40~ms & Latența comenzii \\ \hline
+\multicolumn{3}{|l|}{\textit{Revenirea la mijloc (\texttt{h})}} \\ \hline
+\cod{homeStep} & 2 (12,5~mm/s) & Viteza de revenire \\ \hline
+\cod{homeTolerance} & 1~mm & Toleranța de oprire \\ \hline
+\cod{homeTimeout_us} & 30~s & Durata maximă \\ \hline
+\cod{homeWrongDirection} & 5~mm & Îndepărtarea maximă permisă \\ \hline
+\multicolumn{3}{|l|}{\textit{Driverul și transmisia}} \\ \hline
+\cod{UART_BAUD}, \cod{DRIVER_ADDRESS} & 38400; 0xE0 & Linia serială \\ \hline
+\cod{READ_ENCODER}, \cod{ENABLE_MOTOR}, \cod{RUN_MOTOR}, \cod{STOP_MOTOR} & 0x30, 0xF3, 0xF6, 0xF7 & Codurile comenzilor \\ \hline
+\cod{RESPONSE_LENGTH} & 8 & Lungimea răspunsului la citirea encoderului \\ \hline
+\cod{UART_TIMEOUT_MS} & 10~ms & Așteptarea blocantă maximă a unui răspuns (\cod{Serial0.setTimeout}) \\ \hline
+\cod{motorEncoderCounts} & 65536 & Unități pe rotație în protocol \\ \hline
+\cod{beltPitch}, \cod{pulleyTeeth} & 2~mm; 20 & Transmisia GT2 \\ \hline
+\cod{distancePerRev} & 0,04~m & Deplasarea la o rotație \\ \hline
+\cod{motorMaxAge_us} & 40~ms & Vechimea maximă a datelor motorului \\ \hline
+\cod{commandMaxAge_us} & 20~ms & Vechimea maximă a unei comenzi \\ \hline
+\cod{motorSteps}, \cod{microsteps} & 200; 16 & Pași pe rotație și subdivizare \\ \hline
+\cod{velocityResolution} & 6,25~mm/s & Viteza corespunzătoare unei unități \\ \hline
+\cod{testVmax}, \cod{testMaxStep} & 0,20~m/s; 32 & Limita de viteză curentă. Etape: 0,025/4, 0,05/8, 0,10/16, 0,20/32, 0,40/64 (viteza de proiect) \\ \hline
+\end{longtable}
+}
+
+\section{Structuri de date și variabile partajate}
+
+\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+    \item \cod{MotorCommand}: viteza de referință, permisiunea de reglare, momentul generării. Este trimisă prin \cod{motorQueue}.
+    \item \cod{MotorData}:
+    \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+        \item poziția și viteza căruciorului, fiecare cu indicatorul de validitate;
+        \item durata citirii seriale și momentul măsurării;
+        \item viteza acceptată și prospețimea comenzii;
+        \item numărul de depășiri de perioadă ale \texttt{MotorTask}.
+    \end{itemize}
+    Este protejată de \cod{positionMutex}.
+    \item \cod{TimingData}: toate valorile de diagnostic, inclusiv offsetul folosit, contribuția integratorului și media unghiului. Este trimisă prin \cod{telemetryQueue}.
+    \item Semafoare binare: \cod{motorReadySemaphore} (pornirea) și \cod{commandSemaphore} (sosirea comenzilor pe USB).
+    \item Variabile atomice (\cod{std::atomic}):
+    \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+        \item \cod{testState} -- starea aplicației;
+        \item \cod{driverReady} -- driverul a confirmat o oprire;
+        \item \cod{stopAcknowledged}, \cod{disableAcknowledged} -- confirmările driverului;
+        \item \cod{appliedStep} -- ultima treaptă de viteză confirmată;
+        \item \cod{zeroRequest} -- cerere de origine nouă;
+        \item \cod{activeAngleOffset} -- offsetul unghiului folosit de \texttt{ControlTask};
+        \item \cod{latestRawAngle} -- ultima citire brută validă a senzorului ($-1$ dacă magnetul este în afara domeniului; în codul curent nu se resetează pe ramura de eroare I2C).
+    \end{itemize}
+    \item Memoria nevolatilă (NVS): spațiul de nume \cod{pendul}, cheia \cod{offset}. Este scrisă de comanda \texttt{c}, ștearsă de \texttt{r} și citită o singură dată, în \cod{initSystem}.
+\end{itemize}
+
+\section{Funcțiile}
+
+{\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|L{0.28\textwidth}|L{0.62\textwidth}|}
+\caption{Funcțiile programului \texttt{final\_4}.}\\
+\hline
+\textbf{Funcție} & \textbf{Rol} \\ \hline
+\endfirsthead
+\hline
+\textbf{Funcție} & \textbf{Rol} \\ \hline
+\endhead
+\cod{readRegister} & Citește 1--2 octeți dintr-un registru AS5600 (repeated START); întoarce $-1$ la eroare. \\ \hline
+\cod{readMotorEncoder} & Trimite cererea de citire a encoderului, așteaptă blocat 8 octeți cu \cod{Serial0.readBytes} (cel mult 10~ms), verifică adresa și suma de control, calculează poziția cumulată. \\ \hline
+\cod{sendMotorCommand} & Trimite o comandă către driver, așteaptă blocat răspunsul de 3 octeți (cel mult 10~ms) și îl verifică (adresă, stare, sumă de control). \\ \hline
+\cod{enableMotor}, \cod{rotateMotor}, \cod{stopMotor} & Activare/dezactivare, rotire cu viteză și sens, oprire. \\ \hline
+\cod{requestMotorStop} & Oprește motorul și actualizează confirmarea; la eșec trece aplicația în LOCKED. \\ \hline
+\cod{isPositionSafe} & Verifică limita de cursă cu distanța de oprire (secțiunea~\ref{sec:mod-c2}). \\ \hline
+\cod{ControlTask} & Bucla de 5~ms: citire unghi (cu offsetul curent), filtru, regulatorul de unghi, regulatorul PID de poziție la 20~ms, media unghiului în ARMED, protecții, armare, comandă, telemetrie, contorul de depășiri. \\ \hline
+\cod{MotorTask} & Bucla de 20~ms: oprire prioritară, comanda \texttt{z}, citire encoder, poziție și viteză, acceptarea comenzii, comanda motorului, revenirea la mijloc, oprire, dezactivare, publicarea datelor, semaforul de pornire, contorul de depășiri. \\ \hline
+\cod{getTestStateName} & Numele stării, pentru afișare. \\ \hline
+\cod{TelemetryTask} & Așteaptă în coada de telemetrie și afișează o linie de diagnostic. \\ \hline
+\cod{CommandTask} & Așteaptă blocat pe \cod{commandSemaphore}, apoi citește tastele \texttt{a}, \texttt{s}, \texttt{h}, \texttt{z} și schimbă starea atomic. Pentru \texttt{c} și \texttt{r} schimbă offsetul unghiului, îl scrie sau îl șterge din NVS și confirmă pe Serial; le refuză în ARM\_REQUEST și ARMED. \\ \hline
+\cod{onUsbReceive} & Apelată de biblioteca USB la sosirea datelor; dă \cod{commandSemaphore}. \\ \hline
+\cod{initSystem} & Inițializează Serial, I2C, linia serială cu driverul (cu timeout-ul de recepție), citește offsetul salvat în NVS, verifică perioada \cod{Ts_angle_ms}, creează obiectele, înregistrează evenimentul de recepție USB și creează task-urile; întoarce \cod{false} la prima eroare. \\ \hline
+\cod{setup}, \cod{loop} & \cod{setup} apelează \cod{initSystem}; \cod{loop} apelează \cod{vTaskDelay(portMAX_DELAY)} și blochează task-ul Arduino. \\ \hline
+\end{longtable}
+}
+
+\section{Protocolul serial cu driverul MKS SERVO42C}
+
+Fiecare cadru începe cu adresa driverului (0xE0) și se termină cu o sumă de control: suma octeților anteriori, modulo 256. Driverul răspunde la comenzi cu 3 octeți: adresa, starea (0x01 = executat) și suma de control.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\caption{Cadrele folosite în comunicația cu driverul.}
+\begin{tabular}{|l|l|L{0.4\textwidth}|}
+\hline
+\textbf{Comandă} & \textbf{Cadru trimis} & \textbf{Răspuns} \\ \hline
+Citirea encoderului & \texttt{E0 30 10} & \texttt{E0}, 4 octeți rotații (întreg cu semn), 2 octeți poziție în rotație, sumă de control; cel mai semnificativ octet primul \\ \hline
+Activare motor & \texttt{E0 F3 01 D4} & \texttt{E0 01 E1} \\ \hline
+Dezactivare motor & \texttt{E0 F3 00 D3} & \texttt{E0 01 E1} \\ \hline
+Rotire & \texttt{E0 F6} $vv$ $cs$ & \texttt{E0 01 E1}; $vv$: bitul 7 = sensul, biții 0--6 = viteza (1--127) \\ \hline
+Oprire & \texttt{E0 F7 D7} & \texttt{E0 01 E1} \\ \hline
+\end{tabular}
+\end{table}
+
+\section{Conversiile implementate}
+
+\paragraph{Poziția căruciorului.}
+Cu $N$ = rotații $\cdot\,65536$ + poziția în rotație și $N_0$ = valoarea la origine:
+\begin{equation}
+x = -\,\frac{N - N_0}{65536}\cdot 0{,}04~\text{m}.
+\end{equation}
+Semnul minus aduce sensul pozitiv al lui $x$ la convenția proiectului (spre dreapta).
+
+\paragraph{Unghiul pendulului.}
+Cu RAW = citirea AS5600, iar offsetul din NVS sau din \cod{config.h}:
+\begin{equation}
+\theta = \left[(\text{RAW} - \text{offset}) \text{ adus în } [-2048, 2047]\right]\cdot\frac{2\pi}{4096}.
+\end{equation}
+
+\paragraph{Viteza căruciorului.}
+Calculată din două citiri valide consecutive, cu timpul real dintre ele (acceptat numai dacă este de cel mult 40~ms):
+\begin{equation}
+\hat v = \frac{x[k] - x[k-1]}{t[k] - t[k-1]}.
+\end{equation}
+
+\paragraph{Treapta de viteză.}
+Treapta trimisă driverului este:
+\begin{equation}
+n = \mathrm{round}\!\left(\frac{v_{ref}}{0{,}00625}\right),\qquad |n| \le 32 \text{ (limita curentă, 0,20~m/s)}.
+\end{equation}
+Semnul lui $n$ dă sensul (bitul 7), iar $|n|$ viteza. Pentru $n = 0$, \texttt{MotorTask} trimite comanda de oprire (\texttt{0xF7}) dacă nu este deja confirmată. Comanda de rotire se trimite numai când treapta se schimbă.
+
+\section{Telemetria}
+
+O linie de telemetrie (10~Hz) conține:
+\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+    \item contoarele celor două bucle, perioada măsurată și depășirile;
+    \item unghiul, offsetul folosit (\cod{Offset}), viteza unghiulară filtrată, referința unghiulară, contribuția integratorului (\cod{ThetaI}), media unghiului de la ultima armare (\cod{ThetaAvg}), accelerația și viteza de referință;
+    \item poziția, viteza căruciorului, viteza acceptată de task-ul motorului, durata citirii seriale și depășirile \texttt{MotorTask} (\cod{MotorMissed});
+    \item validitatea senzorului, a encoderului, a vitezei și a comenzii; inițializarea motorului; permisiunea de reglare;
+    \item starea aplicației, treapta aplicată și confirmările de oprire și de dezactivare (citite direct din variabilele atomice în momentul afișării).
+\end{itemize}
+
+
+% Listările A.9--A.11 sunt precompilate în figuri/diagrame/anexa_listari.pdf
+% (sursa editabilă: figuri/diagrame/src/anexa_listari.tex; regenerare: figuri/diagrame/rebuild.sh)
+\input{figuri/diagrame/anexa_listari_pages}
