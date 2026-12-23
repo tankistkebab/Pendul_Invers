@@ -41,23 +41,24 @@
 \begin{tikzpicture}[font=\scriptsize]
 \foreach \x/\n/\t in {0/u/Utilizator, 3/c/CommandTask, 6/k/ControlTask, 9/m/MotorTask, 12/d/Driver} {
     \node[life] (\n) at (\x,0) {\t};
-    \draw[dg, dashed] (\n.south) -- (\x,-9.3);
+    \draw[dg, dashed] (\n.south) -- (\x,-9.6);
 }
 \newcommand{\msgr}[4]{\draw[msg] (#1,#3) -- node[above=1pt, lbl, font=\scriptsize, fill=white, inner sep=1pt]{#4} (#2,#3);}
 \newcommand{\rspr}[4]{\draw[rsp] (#1,#3) -- node[above=1pt, lbl, font=\scriptsize, fill=white, inner sep=1pt]{#4} (#2,#3);}
 \msgr{6}{9}{-1.0}{$v_{ref}$ (coadă)}
 \msgr{9}{12}{-1.6}{cerere poziție}
 \rspr{12}{9}{-2.2}{poziție, 8 octeți}
-\msgr{9}{6}{-2.8}{$x$, $v$ (mutex)}
-\msgr{9}{12}{-3.4}{comandă viteză}
-\rspr{12}{9}{-4.0}{confirmare}
+\msgr{9}{12}{-2.8}{comandă viteză}
+\rspr{12}{9}{-3.4}{confirmare}
+\msgr{9}{6}{-4.0}{$x$, $v$ (mutex)}
 \msgr{0}{3}{-4.8}{tasta \texttt{s} (semafor)}
-\msgr{3}{6}{-5.4}{stare = LOCKED}
-\msgr{6}{9}{-6.0}{fără permisiune}
-\msgr{9}{12}{-6.8}{STOP}
+\draw[msg] (3,-5.5) -- node[above=1pt, lbl, font=\scriptsize, fill=white, inner sep=1pt, pos=0.25]{\cod{testState = LOCKED}} node[above=1pt, lbl, font=\scriptsize, fill=white, inner sep=1pt, pos=0.75]{(atomic, citit direct)} (9,-5.5);
+\fill[dg] (6,-5.5) circle (1.3pt);
+\draw[msg, densely dotted] (6,-5.5) -- (6,-6.15) node[below=1pt, lbl, font=\scriptsize, fill=white, inner sep=1pt]{$a=0,\ v_{ref}=0$};
+\msgr{9}{12}{-6.7}{STOP}
 \rspr{12}{9}{-7.4}{confirmare}
-\msgr{9}{12}{-8.0}{dezactivare bobine}
-\rspr{12}{9}{-8.6}{confirmare}
-\draw[decorate, decoration={brace, amplitude=4pt}, thick, draw=em] (12.9,-4.8) -- node[right=4pt, lbl, text=em]{$\le$ 20~ms\\+ 1,6~ms} (12.9,-6.9);
+\msgr{9}{12}{-8.1}{dezactivare bobine}
+\rspr{12}{9}{-8.8}{confirmare}
+\draw[decorate, decoration={brace, amplitude=4pt}, thick, draw=em] (12.9,-4.8) -- node[right=4pt, lbl, text=em]{$\le$ 20~ms\\+ 1,6~ms} (12.9,-7.4);
 \end{tikzpicture}
 \end{document}

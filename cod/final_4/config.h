@@ -67,7 +67,8 @@ const float alpha = 1.0f - expf(-Ts_angle / tau_filter);
 // 4. PARAMETRI REGULATOR PD UNGHI
 // ============================================================
 
-// Coeficientii regulatorului determinati in MATLAB.
+// Coeficientii regulatorului (proiectati in MATLAB; Kp_angle
+// ajustat experimental pe montaj de la 38.17 la 40.17).
 // Componenta integrala este nula (Ki = 0).
 constexpr float Kp_angle = 40.17138f;
 constexpr float Kd_angle = 4.72690f;
@@ -76,10 +77,11 @@ constexpr float Kd_angle = 4.72690f;
 constexpr float a_max = 8.0f;
 
 // ============================================================
-// PARAMETRI REGULATOR PD POZITIE
+// PARAMETRI REGULATOR PID POZITIE
 // ============================================================
 
-// Coeficientii regulatorului determinati in MATLAB.
+// Coeficientii P si D ajustati experimental pe montaj
+// (redusi cu 0.01 fata de valorile initiale din MATLAB).
 constexpr float Kp_pos = 0.07551f;
 constexpr float Kd_pos = 0.13751f;
 
@@ -93,12 +95,15 @@ constexpr float thetaRef_max = 3.0f * PI / 180.0f;
 // Componenta integrala a regulatorului de pozitie.
 // Elimina abaterea stationara a caruciorului fata de x = 0, produsa de
 // erori mici de calibrare a unghiului (x = eroare / Kp_pos: 0.5 grade
-// -> ~10 cm) si de frecari.
-// Stabilitate (bucla exterioara, a = g * thetaRef):
-//   s^3 + g*Kd_pos*s^2 + g*Kp_pos*s + g*Ki_pos = 0
-//   stabil pentru Ki_pos < Kp_pos * Kd_pos * g = 0.124. Ki_pos = 0.02 da
-//   polii -0.59 si -0.43 +/- 0.39j (amortizare ~0.74, fara oscilatii
-//   mari); abaterea se elimina in cateva secunde.
+// -> ~11.6 cm) si de frecari.
+// Stabilitate (bucla exterioara, a = g_eff * thetaRef, cu
+// g_eff = g * Kp_angle / (Kp_angle - g) ~= 12.98 m/s^2):
+//   s^3 + g_eff*Kd_pos*s^2 + g_eff*Kp_pos*s + g_eff*Ki_pos = 0
+//   stabil pentru Ki_pos < Kp_pos * Kd_pos * g_eff ~= 0.135
+//   (sau < 0.102 in aproximatia simplificata g_eff ~= g = 9.81).
+//   Cu Kp_pos = 0.07551, Kd_pos = 0.13751 si Ki_pos = 0.02, polii sunt
+//   -1.11 si -0.34 +/- 0.35j (amortizare ~0.70, fara oscilatii mari);
+//   abaterea stationara se elimina in cateva secunde.
 constexpr float Ki_pos = 0.02f;
 
 // Perioada regulatorului de pozitie [s].

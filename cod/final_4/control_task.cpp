@@ -13,7 +13,7 @@
 // - citirea senzorului AS5600;
 // - calculul unghiului pendulului;
 // - estimarea si filtrarea vitezei unghiulare;
-// - executia regulatorului PD de pozitie (50 Hz);
+// - executia regulatorului PID de pozitie (50 Hz);
 // - executia regulatorului PD de unghi (200 Hz);
 // - calculul vitezei de referinta a motorului;
 // - verificarea conditiilor de functionare;
@@ -57,9 +57,8 @@ void ControlTask(void *parameter) {
     // Indica daca masuratoarea din iteratia precedenta este valida.
     bool previousAngleValid = false;
 
-    // Unghiul de referinta pentru regulatorul PD de unghi.
-    // Momentan este zero, corespunzator verticalei superioare.
-    // Ulterior va fi calculat de regulatorul PD de pozitie.
+    // Unghiul de referinta pentru regulatorul PD de unghi,
+    // calculat la 50 Hz de regulatorul PID de pozitie.
     float thetaRef = 0.0f;
 
     // Starea integratorului de pozitie [m*s] si contributia lui
@@ -271,7 +270,7 @@ bool motorReady = false;
 
 
         // ----------------------------------------------------
-        // E. Regulatorul PD de pozitie - 50 Hz
+        // E. Regulatorul PID de pozitie - 50 Hz
         // ----------------------------------------------------
 
         // Regulatorul de pozitie se executa o data la fiecare
@@ -321,13 +320,13 @@ if (motorSnapshot.positionValid) {
 
 
 // ------------------------------------------------------------
-// E2. Regulatorul PD de pozitie - 50 Hz
+// E2. Regulatorul PID de pozitie - 50 Hz
 // ------------------------------------------------------------
 
 if (angleCycles % 4 == 0) {
 
     // --------------------------------------------------------
-    // Calculul regulatorului PD de pozitie
+    // Calculul regulatorului PID de pozitie
     // --------------------------------------------------------
 
     if (motorSnapshot.positionValid &&
@@ -480,7 +479,6 @@ if (testState.load() == ARM_REQUEST) {
 }
 
 
-// Verificarea continua a protectiilor.
 // Verificarea continua a protectiilor.
 if (testState.load() == ARMED) {
 

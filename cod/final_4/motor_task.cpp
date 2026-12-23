@@ -337,7 +337,8 @@ if (commandAgeAfterEnable_us < 0 ||
         // sensul difera de ultima comanda confirmata.
         if (speedStep != appliedStep.load()) {
 
-            // Sens pozitiv = cresterea valorii encoderului.
+            // Sens pozitiv (x creste, spre dreapta) = scaderea valorii
+            // encoderului (vezi semnul minus la calculul pozitiei).
             bool reverse = speedStep < 0;
 
             uint8_t speed = (uint8_t)abs(speedStep);

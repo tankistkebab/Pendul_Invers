@@ -49,11 +49,11 @@
 \node[fproc, below=of rd] (xv) {Calculează $x$ și $v$;\\preia comanda din coadă\\(fără așteptare)};
 \node[fdec, below=of xv] (ar) {Stare ARMED?};
 \node[fdec, right=9mm of ar, text width=24mm] (ok) {Comandă recentă,\\poziție sigură?};
-\node[fproc, right=6mm of ok, text width=27mm] (run) {Dacă treapta $\ne 0$:\\activează bobinele\\(o dată), trimite\\viteza; altfel STOP};
-\node[fproc, below=of ok, text width=15mm] (lo) {LOCKED};
+\node[fproc, right=6mm of ok, text width=31mm] (run) {Dacă treapta $\ne 0$:\\activează bobinele\\(o dată) și trimite\\viteza; \mbox{altfel} STOP};
+\node[fproc, below=6mm of ok, text width=16mm] (lo) {LOCKED};
 \node[fproc, below=of ar] (hm) {HOME\_REQUEST / HOMING:\\deplasare spre $x = 0$ cu verificări};
 \node[fproc, below=of hm] (sp) {Altfel: STOP până la confirmare;\\în LOCKED, dezactivează bobinele};
-\node[fwait, below=of sp] (mx) {Mutex: copiază datele motorului;\\prima dată: dă semaforul de pornire};
+\node[fwait, below=of sp, text width=56mm] (mx) {Mutex: copiază datele motorului;\\prima dată: dă \mbox{semaforul} de pornire};
 \node[fwait, below=of mx] (d) {\cod{xTaskDelayUntil}(20~ms);\\dacă a întârziat: depășiri +1};
 \draw[farr] (s) -- (i);
 \draw[farr] (i) -- (lk);
@@ -68,8 +68,9 @@
 \draw[farr] (ar) -- node[above, lbl]{da} (ok);
 \draw[farr] (ok) -- node[above, lbl]{da} (run);
 \draw[farr] (ok) -- node[right, lbl]{nu} (lo);
+\draw[farr] ($(run.south)+(-0.45,0)$) |- node[pos=0.25, left, lbl, font=\scriptsize]{eroare /\\expirat} (lo.east);
 \draw[farr] (lo) |- (sp);
-\draw[farr] (run) |- (mx);
+\draw[farr] ($(run.south)+(0.55,0)$) |- node[pos=0.12, right, lbl, font=\scriptsize]{ok} (mx);
 \draw[farr] (ar) -- node[right, lbl]{nu} (hm);
 \draw[farr] (hm) -- (sp);
 \draw[farr] (sp) -- (mx);

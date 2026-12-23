@@ -39,21 +39,21 @@
 }
 \begin{document}
 \begin{tikzpicture}[font=\small]
-\node[blk, text width=26mm] (pc)  at (-0.9,0)    {Calculator\\\footnotesize Serial Monitor};
-\node[blk, text width=30mm, minimum height=16mm] (mcu) at (5,0) {\textbf{Arduino Nano ESP32}\\\footnotesize ESP32-S3, 2 nuclee\\\footnotesize FreeRTOS};
-\node[blk, text width=26mm] (as)  at (11.2,0) {AS5600\\\footnotesize unghi pendul};
-\node[blk, text width=26mm] (drv) at (5,-3.5) {MKS SERVO42C\\\footnotesize driver + encoder};
-\node[blk, text width=26mm] (mot) at (11.2,-3.5) {Motor NEMA 17};
-\node[blk, text width=26mm] (car) at (11.2,-5.9) {Curea GT2 $\rightarrow$\\cărucior + pendul};
-\node[blk, text width=26mm] (psu) at (-0.9,-3.5) {Sursă 24~V};
-\node[blk, text width=22mm] (sw)  at (-0.9,-5.9) {Întrerupător\\manual};
-\draw[arr, <->] (pc) -- node[above, lbl]{USB (date + 5~V)}node[below, lbl]{115200 baud} (mcu);
-\draw[arr, <->] (mcu) -- node[above, lbl]{I2C, 100~kHz}node[below, lbl]{A4 SDA, A5 SCL} (as);
+\node[blk, text width=24mm] (pc)  at (-1.0,0)    {Calculator\\\footnotesize Serial Monitor};
+\node[blk, text width=30mm, minimum height=16mm] (mcu) at (4.6,0) {\textbf{Arduino Nano ESP32}\\\footnotesize ESP32-S3, 2 nuclee\\\footnotesize FreeRTOS};
+\node[blk, text width=24mm] (as)  at (10.2,0) {AS5600\\\footnotesize unghi pendul};
+\node[blk, text width=26mm] (drv) at (4.6,-3.5) {MKS SERVO42C\\\footnotesize driver + encoder};
+\node[blk, text width=25mm] (mot) at (10.2,-3.5) {Motor NEMA 17};
+\node[blk, text width=25mm] (car) at (10.2,-5.9) {Curea GT2 $\rightarrow$\\cărucior + pendul};
+\node[blk, text width=24mm] (psu) at (-1.0,-3.5) {Sursă 24~V};
+\node[blk, text width=22mm] (sw)  at (-1.0,-5.9) {Întrerupător\\manual};
+\draw[arr, <->] (pc) -- node[above=1pt, lbl, font=\scriptsize]{USB (date + 5~V)}node[below=1pt, lbl, font=\scriptsize]{115200 baud} (mcu);
+\draw[arr, <->] (mcu) -- node[above=1pt, lbl, font=\scriptsize]{I2C, 100~kHz}node[below=1pt, lbl, font=\scriptsize]{A4 SDA, A5 SCL\\3V3, GND} (as);
 \draw[arr, <->] (mcu) -- node[left, lbl, align=right]{UART 38400\\D1 TX $\rightarrow$ RX\\D0 RX $\leftarrow$ TX\\GND -- GND UART} (drv);
 \draw[arr] (drv) -- node[above, lbl]{bobine} (mot);
 \draw[arr] (mot) -- (car);
 \draw[arr] (psu) -- (sw);
 \draw[arr] (sw.east) -| node[below, pos=0.25, lbl]{24~V (\texttt{V+}, \texttt{GND})} (drv.south);
-\draw[arr, dashed] (as.south) -- node[left, lbl, align=right]{magnet pe\\axul pendulului} ++(0,-1.2);
+\draw[arr, dashed] (car.east) -- ++(0.45,0) |- node[pos=0.25, right=2pt, lbl, font=\scriptsize, align=left]{magnet pe\\axul\\pendulului} (as.east);
 \end{tikzpicture}
 \end{document}

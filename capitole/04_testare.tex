@@ -69,7 +69,7 @@ Magnetul rotit din nou (la verticală: $-5^\circ$); calibrare cu \texttt{c} la v
 }
 
 \paragraph{Oscilația în jurul lui $x = 0$.}
-Un pendul inversat real nu rămâne nemișcat, dar oscilația căruciorului are și cauze de rezoluție și întârziere. O abatere de poziție de 1~cm produce o referință unghiulară de doar $0{,}043^\circ$, sub rezoluția senzorului ($0{,}088^\circ$). Comanda de viteză are trepte de 6,25~mm/s. Bucla de poziție este lentă (polii din secțiunea~\ref{sec:model}), iar integratorul îi micșorează amortizarea. Mai pot contribui jocul curelei și magnetul nefixat. Testul dedicat cu $K_{i,x} = 0$ după calibrarea cu \texttt{c} nu a fost încă executat pe montaj (necesită tratarea împărțirii \cod{thetaI_max / Ki_pos}); conform simulării discrete a modelului, pentru eroarea reziduală de $0{,}4^\circ$, eliminarea integratorului deplasează centrul oscilației la $x = -\delta/K_{p,x} \approx -9{,}2$~cm (efect deja observat calitativ în tabelul~\ref{tab:reglaj}), în timp ce amplitudinea estimată a ciclului limită rămâne aproape neschimbată ($\approx \pm 6{,}6$~cm la $T_{uart} = 15$~ms), indicând că întârzierea totală a buclei și dinamica motorului domină amplitudinea oscilației.
+Un pendul invers real nu rămâne nemișcat, dar oscilația căruciorului are și cauze de rezoluție și întârziere. O abatere de poziție de 1~cm produce o referință unghiulară de doar $0{,}043^\circ$, sub rezoluția senzorului ($0{,}088^\circ$). Comanda de viteză are trepte de 6,25~mm/s. Bucla de poziție este lentă (dinamica din secțiunea~\ref{sec:model}), iar integratorul îi micșorează amortizarea. Mai pot contribui jocul curelei și magnetul nefixat. Testul dedicat cu $K_{i,x} = 0$ după calibrarea cu \texttt{c} nu a fost încă executat pe montaj (necesită tratarea împărțirii \cod{thetaI_max / Ki_pos}); conform simulării discrete a modelului, pentru eroarea reziduală de $0{,}4^\circ$, eliminarea integratorului deplasează centrul oscilației la $x = -\delta/K_{p,x} \approx -9{,}2$~cm (efect deja observat calitativ în tabelul~\ref{tab:reglaj}), în timp ce amplitudinea estimată a ciclului limită rămâne aproape neschimbată ($\approx \pm 6{,}6$~cm la $T_{uart} = 15$~ms), indicând că întârzierea totală a buclei și dinamica motorului domină amplitudinea oscilației.
 
 \paragraph{Revenirea la mijloc după căderi.}
 După perturbații mari și căderi ale pendulului, comanda \texttt{h} nu a mai adus căruciorul exact la semnul de mijloc. Encoderul este pe axul motorului, deci pierderea de pași (rămânerea în urmă a rotorului) ar fi vizibilă în $x$; în schimb, o alunecare a curelei pe roată, a roții pe axul motorului sau a magnetului encoderului pe ax nu se vede în $x$. Pe montaj nu s-a constatat alunecarea curelei, astfel că deplasarea reziduală a originii după căderi se atribuie probabil unei mici alunecări a roții pe axul motorului sau a magnetului encoderului (de verificat cu marcaje pe ax și roată).
@@ -141,6 +141,32 @@ Perioada reală a \texttt{ControlTask} se măsoară la fiecare ciclu cu \cod{esp
     \item \textbf{\texttt{MotorTask}:} în regim normal ARMED, citirea poziției și o comandă de viteză durează cel puțin 4,7~ms (numai 2,9~ms dacă treapta nu se schimbă), iar la prima mișcare (\cod{read} + \cod{enable} + \cod{rotate}) cel puțin 6,5~ms; dacă o comandă de rotire este respinsă fără timeout și declanșează \cod{stop} și \cod{disable}, au loc până la 5 tranzacții ($\ge 9{,}9$~ms). În caz de eroare de comunicație (\cod{UART_TIMEOUT_MS} = 10~ms per tranzacție, plus $\approx 0{,}8$--$1{,}0$~ms pentru transmisia comenzii), un ciclu poate depăși perioada de 20~ms: de exemplu, în LOCKED cu oprire neconfirmată (driver nealimentat) se încearcă trei tranzacții (\cod{STOP}, citire encoder, \cod{STOP}), totalizând $\approx 32$~ms; similar, în ARMED un timeout la \cod{enable} sau \cod{rotate} urmat de un \cod{STOP} eșuat depășește 25~ms, iar în HOMING un timeout la citirea encoderului urmat de două încercări \cod{STOP} ajunge tot la $\approx 32$~ms. În toate aceste cazuri sistemul este trecut în LOCKED, iar depășirea este contorizată în \cod{MotorMissed}.
     \item \textbf{Comanda \texttt{s} (C8):} \texttt{CommandTask} este deblocat la recepție și scrie LOCKED imediat. În funcționare normală (driverul răspunde fără timeout), \texttt{MotorTask} vede starea cel târziu la începutul următorului ciclu (după cel mult 20~ms) și trimite oprirea în 1,56~ms, rezultând aproximativ 22~ms plus latența USB și timpul de răspuns al driverului -- sub limita de 50~ms. Dacă în ciclul aflat în curs apar timeout-uri UART, trimiterea \texttt{STOP} poate fi întârziată până la $\approx 32$~ms; dacă driverul nu răspunde deloc (de exemplu, cablu întrerupt), confirmarea nu sosește și intervine întrerupătorul fizic.
 \end{lista}
+
+\clearpage
+\paragraph{Analiza de planificabilitate pe nuclee.}
+Separarea task-urilor pe cele două nuclee permite verificarea independentă a planificabilității în regim normal (tabelul~\ref{tab:planificabilitate}):
+\begin{lista}
+    \item \textbf{Nucleul 1:} rulează exclusiv \texttt{ControlTask} ($T = 5$~ms, prioritate 4; \texttt{loopTask} este blocat permanent). Timpul de calcul CPU este de ordinul zecilor de microsecunde ($< 0{,}2$~ms, utilizare CPU efectivă $U_{\mathrm{CPU},1} < 4\%$), iar durata totală cu așteptarea I2C este sub $1$~ms ($< 20\%$ din perioadă), deci este trivial planificabil.
+    \item \textbf{Nucleul 0:} prioritățile respectă ordinea \emph{Rate / Deadline Monotonic} ($T_{\text{Motor}} = 20$~ms $< D_{\text{Cmd}} = 50$~ms $< T_{\text{Tel}} = 100$~ms $\Rightarrow$ prioritate $3 > 2 > 1$). Pe durata tranzacțiilor UART ($2{,}9$--$6{,}5$~ms în regim normal), \texttt{MotorTask} este blocat în driver, eliberând procesorul pentru \texttt{CommandTask} și \texttt{TelemetryTask}. Timpul efectiv de CPU al celor trei task-uri este de ordinul sutelor de microsecunde, astfel că utilizarea efectivă satisface $U_{\mathrm{CPU},0} \ll U_{\mathrm{LL}}(3) = 3(2^{1/3} - 1) \approx 78\%$, conform criteriului Liu--Layland~\cite{liu2000}.
+    \item \textbf{Termeni de blocare ($B_i$):} secțiunea critică \cod{positionMutex} durează sub $5\,\mu$s (simplă copie de structură, iar \texttt{ControlTask} nu se blochează niciodată -- timeout~0). Scrierea în memoria flash NVS (comenzile \texttt{c}/\texttt{r}, câteva milisecunde) este permisă exclusiv în afara stărilor \texttt{ARM\_REQUEST} și \texttt{ARMED}, fără impact asupra reglării active.
+\end{lista}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\caption{Rezumatul planificabilității pe nuclee (regim normal, fără timeout UART).}
+\label{tab:planificabilitate}
+\begin{tabular}{|c|l|c|c|L{0.28\textwidth}|L{0.23\textwidth}|}
+\hline
+\textbf{Nucl.} & \textbf{Task} & \textbf{$T$ / $D$} & \textbf{Prio.} & \textbf{Execuție CPU / așteptare I/O} & \textbf{Evaluare} \\ \hline
+1 & \texttt{ControlTask} & 5 / 5~ms & 4 & CPU $< 0{,}2$~ms; I2C $< 1$~ms & $U_{\mathrm{CPU},1} < 4\%$ (trivial) \\ \hline
+0 & \texttt{MotorTask} & 20 / 20~ms & 3 & CPU $< 0{,}2$~ms; UART $2{,}9$--$6{,}5$~ms (blocat) & RM/DM; $B < 5\,\mu$s \\ \hline
+0 & \texttt{CommandTask} & spor. / 50~ms & 2 & CPU $< 0{,}1$~ms (NVS doar nearmat) & RM/DM; $U_{\mathrm{CPU},0} \ll 78\%$ \\ \hline
+0 & \texttt{TelemetryTask} & 100 / 100~ms & 1 & CPU $< 0{,}5$~ms; USB blocant & RM/DM; prioritate minimă \\ \hline
+\end{tabular}
+\end{table}
 
 \section{Observații și concluzii}\label{sec:concluzii}
 

@@ -3,7 +3,7 @@
 
 \section{Motivație}
 
-Am ales ca temă controlul unui pendul invers pentru că este o aplicație clasică și ușor de urmărit vizual din zona de automatică și sisteme încorporate~\cite{boubaker2013}. Același principiu de echilibrare se folosește în practică la vehiculele pe două roți de tip Segway, la roboți sau la stabilizarea rachetelor~\cite{astrom2000}.
+Am ales ca temă controlul unui pendul invers pentru că este o problemă clasică de referință, ușor de urmărit vizual, din zona de automatică și sisteme încorporate~\cite{boubaker2013,astrom2000}. Același principiu de echilibrare se folosește în practică la vehiculele pe două roți de tip Segway, la roboți echilibrați dinamic sau la stabilizarea rachetelor.
 
 Avem nevoie de un sistem de operare în timp real pentru a citi senzorii și a comanda motorul la intervale fixe de timp~\cite{liu2000}. Într-un program cu o singură buclă, afișarea datelor pe serială, citirea comenzilor de la utilizator sau așteptarea răspunsului de la driverul motorului ar întârzia bucla de reglare, iar pendulul ar cădea. Împărțind aplicația în task-uri cu priorități diferite, reglarea și oprirea au întotdeauna prioritate.
 
@@ -11,9 +11,9 @@ Avem nevoie de un sistem de operare în timp real pentru a citi senzorii și a c
 
 Sistemul este format dintr-o șină liniară de 750~mm, pe care se deplasează un cărucior. Căruciorul este tras de o curea GT2, acționată de un motor pas cu pas NEMA~17. Motorul este comandat de un driver MKS SERVO42C, care lucrează în buclă închisă cu un encoder magnetic propriu și primește comenzi pe o linie serială (UART)~\cite{mks42c}. Pe cărucior este prins un pendul: o bară de aluminiu de 300~mm, care se rotește liber pe un ax cu rulment. Unghiul pendulului este măsurat de un senzor magnetic AS5600, pe magistrala I2C~\cite{as5600}. Aplicația rulează pe o placă Arduino Nano ESP32, cu FreeRTOS~\cite{nanoesp32,espidf}. Modelul CAD al platformei este prezentat în figura~\ref{fig:cad}.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.62\textwidth]{figuri/fusion.png}
+\includegraphics[width=0.52\textwidth]{figuri/fusion.png}
 \caption{Modelul CAD al platformei (previzualizare din Fusion 360).}
 \label{fig:cad}
 \end{figure}
@@ -57,7 +57,7 @@ Tabelul~\ref{tab:rezumat-modificari} rezumă modificările. Subsecțiunile urmă
 
 {\footnotesize
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.3}
+\renewcommand{\arraystretch}{1.2}
 \begin{longtable}{|L{0.25\textwidth}|L{0.33\textwidth}|L{0.33\textwidth}|}
 \caption{Rezumatul modificărilor față de raportul inițial.}\label{tab:rezumat-modificari}\\
 \hline
@@ -72,7 +72,8 @@ C2: oprire în cel mult 1~ms la limita de pași & Blocare înainte de capăt, fo
 C3: control numai în $\pm15^\circ$ & Control în $\pm29{,}4^\circ$, calculat din accelerația maximă; armare numai sub $10^\circ$ & Limita rezultă din ce poate recupera fizic căruciorul, nu dintr-o valoare aleasă dinainte. \\ \hline
 C4: un mutex pentru unghi, pași și starea aplicației & Mutex numai pentru datele motorului; starea în variabile atomice; comanda motorului și telemetria prin cozi & Unghiul este folosit de un singur task; task-ul de control nu trebuie să aștepte niciodată după alt task. \\ \hline
 C5: afișare la 100~ms, prioritate minimă & Păstrată; datele ajung la afișare printr-o coadă cu un singur element & Copia prin coadă separă complet afișarea lentă de control. \\ \hline
-\texttt{Task\_Safety}, sporadic, prioritate maximă, deblocat cu semafor & Eliminat ca task separat; verificările sunt făcute în task-ul de control și în task-ul motorului, iar oprirea este memorată de un state-machine & Nu există un eveniment hardware care să-l deblocheze; oprirea se trimite pe linia serială, folosită deja de task-ul motorului. \\ \hline
+-- (doar condițiile C1--C5) & Adăugate C6 (pornire/oprire controlate), C7 (comunicație verificată și prospețimea datelor) și C8 (reacție la \texttt{s} $\le 50$~ms) & Completarea cerințelor de siguranță impuse de driverul serial și de absența senzorilor de capăt de cursă. \\ \hline
+\texttt{Task\_Safety}, sporadic, prioritate maximă, deblocat cu semafor & Eliminat ca task separat; verificările sunt făcute în task-ul de control și în task-ul motorului, iar oprirea este memorată de o mașină de stări & Nu există un eveniment hardware care să-l deblocheze; oprirea se trimite pe linia serială, folosită deja de task-ul motorului. \\ \hline
 \texttt{Task\_Control}, 5~ms, prioritatea 3 & Împărțit în \texttt{ControlTask} (5~ms, prioritatea 4, nucleul 1) și \texttt{MotorTask} (20~ms, prioritatea 3, nucleul 0) & Așteptarea răspunsurilor seriale ar fi întârziat bucla de 5~ms. \\ \hline
 \texttt{Task\_Comenzi}, prioritatea 2, coadă și mutex & \texttt{CommandTask}, prioritatea 2, nucleul 0, deblocat de evenimentul de recepție USB; comenzile \texttt{a}, \texttt{s}, \texttt{h}, \texttt{z}, plus \texttt{c} și \texttt{r} pentru calibrarea unghiului & Comenzile sunt schimbări de stare, făcute atomic, fără blocare; task-ul așteaptă blocat, fără interogare. \\ \hline
 \texttt{Task\_Afisare}, 100~ms, prioritatea 1 & \texttt{TelemetryTask}, prioritatea 1, nucleul 0 & Neschimbat ca rol; vezi C5. \\ \hline
@@ -136,9 +137,11 @@ O citire de poziție urmată de o comandă de viteză ocupă cel puțin 4,7~ms, 
 d_{stop} = \frac{v^2}{2\,a_{fr}} + |v|\,t_{lat},
 \end{equation}
 \begin{equation}\label{eq:blocare}
-\text{blocare dacă}\quad |x| \ge x_{lim}
-\quad\text{sau}\quad (v>0 \;\text{și}\; x + d_{stop} \ge x_{lim})
-\quad\text{sau}\quad (v<0 \;\text{și}\; x - d_{stop} \le -x_{lim}).
+\begin{aligned}
+\text{blocare dacă}\quad &|x| \ge x_{lim}
+\quad\text{sau}\quad (v>0 \;\text{și}\; x + d_{stop} \ge x_{lim}) \\
+&\text{sau}\quad (v<0 \;\text{și}\; x - d_{stop} \le -x_{lim}).
+\end{aligned}
 \end{equation}
 
 Valorile folosite sunt:
